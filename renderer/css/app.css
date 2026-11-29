@@ -252,28 +252,32 @@ details[open] summary { margin-bottom: 12px; color: var(--text); }
 .ex-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .ex-actions { display: flex; gap: 6px; }
 .tip { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; color: var(--muted); font-size: 14px; border-left: 3px solid var(--accent); }
-.session-head h1 { font-size: 40px; font-variant-numeric: tabular-nums; }
-.progress-line { display: flex; align-items: center; gap: 12px; }
-.progress-line .bar { flex: 1; }
-.set-card.complete { border-color: var(--accent); }
+.session-head { align-items: flex-start; margin-bottom: 6px; }
+.session-head h1 { font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: -.03em; margin-top: 4px; }
+.progress-line { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.progress-line .bar { flex: 1; height: 6px; }
+.set-card { padding: 16px; gap: 12px; }
+/* ολοκληρωμένη άσκηση: το πράσινο του θέματος που είναι ανοιχτό (σκούρο ή φωτεινό) */
+.set-card.complete { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: linear-gradient(180deg, var(--accent-soft), transparent 40%), var(--surface); }
+.set-card .card-head h3 { font-size: 16.5px; line-height: 1.25; }
 .sets { display: flex; flex-direction: column; gap: 6px; }
 .sets { max-width: 560px; }
-.set-row { display: grid; grid-template-columns: 44px 1fr 48px; gap: 8px; align-items: center; padding: 4px; border-radius: 12px; transition: background .15s; }
-.set-row.w { grid-template-columns: 44px 1fr 1fr 48px; }
-.set-row.head { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 0 4px; }
+.set-row { display: grid; grid-template-columns: 40px 1fr 48px; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 14px; transition: background .15s; }
+.set-row.w { grid-template-columns: 40px 1fr 1fr 48px; }
+.set-row.head { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 0 4px 2px; }
 .set-row.done { background: var(--accent-soft); }
-.set-n { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; font-size: 14px; color: var(--muted); }
+.set-n { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; font-size: 14px; color: var(--muted); }
 .set-row.done .set-n { background: var(--accent); color: var(--on-accent); }
-.num-in { text-align: center; font-size: 17px !important; font-weight: 700; font-variant-numeric: tabular-nums; padding: 9px 8px !important; }
-.check-btn { width: 44px; height: 40px; border-radius: 12px; border: 1.5px solid var(--muted-2); background: transparent; display: grid; place-items: center; cursor: pointer; color: transparent; transition: .15s; }
-.check-btn .ic { stroke-width: 3; }
+.num-in { text-align: center; font-size: 18px !important; font-weight: 700; font-variant-numeric: tabular-nums; padding: 11px 8px !important; border-radius: 12px; }
+.check-btn { width: 48px; height: 44px; border-radius: 13px; border: 1.5px solid var(--muted-2); background: transparent; display: grid; place-items: center; cursor: pointer; color: transparent; transition: .15s; }
+.check-btn .ic { stroke-width: 3; width: 20px; height: 20px; }
 @media (hover: hover) { .check-btn:hover { border-color: var(--accent); color: var(--muted); } }
 .check-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.rest { position: fixed; bottom: 24px; left: calc(50% + 116px); transform: translate(-50%, 120px); background: var(--surface-3); border: 1px solid var(--line); border-radius: 20px; padding: 10px 12px 10px 10px; display: flex; align-items: center; gap: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, .35); z-index: 40; opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.rest { position: fixed; bottom: 24px; left: calc(50% + 116px); transform: translate(-50%, 120px); background: var(--surface-3); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px 12px 12px; display: flex; align-items: center; gap: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .4); z-index: 40; opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
 .rest.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
 .rest > div:nth-child(2) { display: flex; flex-direction: column; min-width: 70px; }
-.rest b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-.rest-ring { width: 44px; height: 44px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--f) * 360deg), var(--track) 0); -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); }
+.rest b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rest-ring { width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--f) * 360deg), var(--track) 0); -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); }
 .row-card { flex-direction: row; align-items: center; gap: 14px; cursor: pointer; text-align: left; padding: 14px 18px; }
 @media (hover: hover) { .row-card:hover { border-color: var(--muted-2); } }
 .row-card h3 { font-size: 15px; }
@@ -436,8 +440,10 @@ details[open] summary { margin-bottom: 12px; color: var(--text); }
   .update-banner:not(.hidden) { margin-top: calc(12px + env(safe-area-inset-top)); }
   /* στο iPhone, πεδία κάτω από 16px κάνουν «ζουμ» όταν τα πατάς */
   input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
-  .num-in { font-size: 18px !important; padding: 11px 6px !important; }
-  .check-btn { height: 44px; }
+  .num-in { font-size: 17px !important; padding: 12px 6px !important; }
+  .check-btn { width: 46px; height: 46px; }
+  .session-head h1 { font-size: 32px; }
+  .set-card { padding: 14px; }
   /* τα παράθυρα ανοίγουν από κάτω, όπως στις εφαρμογές του κινητού */
   .modal { align-items: flex-end; padding: 0; }
   .sheet, .sheet.wide { max-width: none; border-radius: 22px 22px 0 0; max-height: calc(100dvh - 24px - env(safe-area-inset-top)); border-bottom: 0; }
@@ -465,7 +471,7 @@ details[open] summary { margin-bottom: 12px; color: var(--text); }
   .opts, .form .three { grid-template-columns: 1fr; }
   .setup { flex-direction: column; align-items: flex-start; }
   .rest { left: 50%; }
-  .set-row { grid-template-columns: 36px 1fr 44px; gap: 6px; } .set-row.w { grid-template-columns: 36px 1fr 1fr 44px; }
+  .set-row { grid-template-columns: 36px 1fr 46px; gap: 6px; } .set-row.w { grid-template-columns: 36px 1fr 1fr 46px; }
   .ex-actions .icon-btn { width: 34px; height: 34px; }
   .add-bar { flex-wrap: wrap; }
   .add-bar input { flex-basis: 100%; }
