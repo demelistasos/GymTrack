@@ -231,6 +231,10 @@ details[open] summary { margin-bottom: 12px; color: var(--text); }
 .wd.trained .ic { width: 18px; height: 18px; stroke-width: 3; }
 .wd.now span { color: var(--accent); }
 .wd.now i { box-shadow: 0 0 0 2px var(--accent); }
+button.wd { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
+button.wd:active i { transform: scale(.94); }
+.wd i { transition: transform .08s; }
+.wd.future { opacity: .6; }
 .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .mini-stats div, .stat-row div { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; }
 .mini-stats b, .stat-row b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }

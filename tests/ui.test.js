@@ -142,6 +142,41 @@ async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.
         && x.ex[0].sets.every(st => st.done) && !x.ex.some(e => e.id === 'warmup') && x.ex[x.ex.length - 1].id === 'calf';
     }, n0), `${tag}: η αλλαγή στην παλιά προπόνηση αποθηκεύτηκε`);
     check(await page.evaluate(() => bestKg('squat') >= 42.5), `${tag}: τα ρεκόρ λογαριάζουν την αλλαγή`);
+    // προπόνηση που ξέχασα, από το Ιστορικό
+    const n1 = await page.evaluate(() => DB.sessions.length);
+    const forgot = await page.evaluate(() => addDays(today(), -1));
+    await page.click('.page-head [data-action="past-new"]'); await wait(page);
+    check(await page.$$eval('#modal [data-action="past-pick"]', e => e.length) === 3, `${tag}: «Ξέχασα μία» δείχνει τις προπονήσεις και «Χωρίς πρόγραμμα»`);
+    await page.fill('#modal [data-field="past-date"]', forgot);
+    await page.click('#modal [data-action="past-pick"] >> nth=0'); await wait(page);
+    check(await page.$('#modal [data-action="s-save"]') !== null && await page.$$eval('#modal .sedit-ex', e => e.length) > 3, `${tag}: η ξεχασμένη προπόνηση έρχεται γεμάτη από το πρόγραμμα`);
+    await page.click('#modal [data-action="s-ex-remove"] >> nth=0'); await wait(page);
+    await page.click('#modal [data-action="s-save"]'); await wait(page);
+    check(await page.evaluate(([n, d]) => DB.sessions.length === n + 1 && DB.sessions.some(x => x.date === d && x.name === 'Όλο το σώμα' && x.ex.length && x.ex.every(e => e.sets.every(st => st.done))), [n1, forgot]), `${tag}: γράφτηκε η προπόνηση που ξέχασα`);
+    // χωρίς πρόγραμμα: πρώτα διαλέγεις ασκήσεις
+    await page.click('.page-head [data-action="past-new"]'); await wait(page);
+    await page.click('#modal [data-action="past-pick"][data-id=""]'); await wait(page);
+    check(await page.$('#modal [data-action="pick-ex"]') !== null, `${tag}: χωρίς πρόγραμμα ανοίγει η επιλογή ασκήσεων`);
+    await page.click('#modal [data-action="modal-close"]'); await wait(page);
+    // --- ημερολόγιο της αρχικής: πατάς μέρα ---
+    await page.click('#nav button[data-page="today"]'); await wait(page);
+    const days = await page.$$eval('button.wd', bs => bs.map(b => ({ d: b.dataset.date, t: b.classList.contains('trained') })));
+    const tk = await page.evaluate(() => today());
+    check(days.length >= 1 && days.every(x => x.d <= tk) && days.some(x => x.d === tk), `${tag}: οι μέρες μέχρι σήμερα πατιούνται`);
+    check(await page.$$eval('.wd.future', e => e.every(x => x.tagName === 'DIV')), `${tag}: οι μέρες που δεν ήρθαν δεν πατιούνται`);
+    const tr = days.find(x => x.t);
+    if (tr) {
+      await page.click(`button.wd[data-date="${tr.d}"]`); await wait(page);
+      check(await page.$('#modal [data-action="session-edit"], #modal [data-action="session-open"]') !== null, `${tag}: πατώντας μέρα με προπόνηση τη βλέπεις`);
+      await shot(page, `${s}-10-day`);
+      await page.click('#modal .sheet-head [data-action="modal-close"]'); await wait(page);
+    }
+    const empty = days.find(x => !x.t);
+    if (empty) {
+      await page.click(`button.wd[data-date="${empty.d}"]`); await wait(page);
+      check(await page.$eval('#modal [data-field="past-date"]', (e, d) => e.value === d, empty.d), `${tag}: μέρα χωρίς προπόνηση: προτείνει να τη γράψεις, με σωστή μέρα`);
+      await page.click('#modal .sheet-head [data-action="modal-close"]'); await wait(page);
+    }
     // --- διατροφή ---
     await page.click('#nav button[data-page="food"]'); await wait(page);
     await page.click('.tabs .tab[data-k="log"]'); await wait(page);

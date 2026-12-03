@@ -20,7 +20,8 @@ function pageWorkout() {
   const tabs = [['plans', 'Προπονήσεις'], ['library', 'Ασκήσεις'], ['history', 'Ιστορικό']];
   const title = { plans: 'Οι προπονήσεις σου', library: 'Ασκήσεις', history: 'Ιστορικό' }[workoutTab];
   const btn = workoutTab === 'plans' ? `<button class="btn primary" data-action="workout-new">${icon('plus')} Νέα προπόνηση</button>`
-    : workoutTab === 'library' ? `<button class="btn primary" data-action="ex-edit" data-id="">${icon('plus')} Δική μου άσκηση</button>` : '';
+    : workoutTab === 'library' ? `<button class="btn primary" data-action="ex-edit" data-id="">${icon('plus')} Δική μου άσκηση</button>`
+    : `<button class="btn primary" data-action="past-new" data-date="">${icon('plus')} Ξέχασα μία</button>`;
   return `<header class="page-head"><div><p class="eyebrow">Προπόνηση</p><h1>${title}</h1></div>${btn}</header>
     <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${workoutTab === k ? 'on' : ''}" data-action="workout-tab" data-k="${k}">${l}</button>`).join('')}</div>
     ${workoutTab === 'plans' ? plansView() : workoutTab === 'library' ? libraryView() : historyView()}`;
@@ -172,7 +173,7 @@ function libraryView() {
 
 function historyView() {
   const list = [...DB.sessions].sort((a, b) => (b.end || 0) - (a.end || 0));
-  if (!list.length) return `<div class="empty">${icon('workout')}<h3>Καμία προπόνηση ακόμα</h3><p class="muted">Μόλις ολοκληρώσεις την πρώτη, θα τη δεις εδώ.</p></div>`;
+  if (!list.length) return `<div class="empty">${icon('workout')}<h3>Καμία προπόνηση ακόμα</h3><p class="muted">Μόλις ολοκληρώσεις την πρώτη, θα τη δεις εδώ. Αν ξέχασες να γράψεις μία, πάτα «Ξέχασα μία».</p></div>`;
   return `<div class="list">${list.map(s => `<button class="card row-card" data-action="session-open" data-id="${s.id}">
       <div class="date-badge"><b>${parseKey(s.date).getDate()}</b><span>${MONTHS_SHORT[parseKey(s.date).getMonth()]}</span></div>
       <div class="grow"><h3>${esc(s.name || DAYS[parseKey(s.date).getDay()])}</h3><p class="muted small">${DAYS[parseKey(s.date).getDay()]} · ${Math.max(1, Math.round((s.end - s.start) / 60000))} λεπτά · ${s.ex.reduce((n, e) => n + doneSets(e).length, 0)} σετ · ${fmt(sessionVolume(s))} kg όγκος</p></div>
@@ -187,6 +188,45 @@ function sessionDetail(id) {
       <div class="set-chips">${doneSets(e).map(st => `<span class="set-chip">${e.kind === 'weight' ? `${fmt(num(st.kg), 1)} kg × ${esc(st.reps)}` : `${esc(st.reps)} ${repUnit(e)}`}</span>`).join('')}</div></div>`).join('') || '<p class="muted">Δεν καταγράφηκαν σετ.</p>'}</div>
     <div class="row gap between"><button class="btn danger ghost" data-action="session-delete" data-id="${s.id}">${icon('trash')} Διαγραφή</button>
       <div class="row gap"><button class="btn ghost" data-action="session-edit" data-id="${s.id}">${icon('edit')} Αλλαγή</button><button class="btn primary" data-action="modal-close">Εντάξει</button></div></div>`);
+}
+
+// ---------- μέρα από το ημερολόγιο της αρχικής ----------
+// Με προπόνηση: τη δείχνει (ή τις δείχνει, αν ήταν πάνω από μία). Χωρίς: προτείνει να τη γράψεις.
+function openDay(k) {
+  if (!k || k > today()) return;
+  const list = DB.sessions.filter(s => s.date === k).sort((a, b) => a.start - b.start);
+  if (list.length === 1) { sessionDetail(list[0].id); return; }
+  if (!list.length) { openPastChooser(k); return; }
+  openModal(esc(longDate(k)), `<div class="list">${list.map(s => `<button class="card row-card" data-action="session-open" data-id="${s.id}">
+      <div class="grow"><h3>${esc(s.name || 'Προπόνηση')}</h3><p class="muted small">${Math.max(1, Math.round((s.end - s.start) / 60000))} λεπτά · ${s.ex.reduce((n, e) => n + doneSets(e).length, 0)} σετ</p></div>${icon('right', 'muted')}</button>`).join('')}</div>
+    <button class="add-line" data-action="past-new" data-date="${k}">${icon('plus')} Πρόσθεσε κι άλλη αυτή τη μέρα</button>`);
+}
+
+// ---------- προπόνηση που ξέχασες να γράψεις ----------
+let pastDate = null;
+function openPastChooser(k) {
+  pastDate = k || today();
+  openModal('Προπόνηση που ξέχασες', `
+    <p class="muted">Διάλεξε μέρα και ποια προπόνηση έκανες. Μετά γράφεις κιλά και επαναλήψεις.</p>
+    <div class="form"><label>Μέρα<input type="date" data-field="past-date" value="${pastDate}" max="${today()}"></label></div>
+    <div class="list">${DB.workouts.map(w => `<button class="card row-card" data-action="past-pick" data-id="${w.id}">
+        <div class="grow"><h3>${esc(w.name)}</h3><p class="muted small">${w.items.length} ασκήσεις</p></div>${icon('right', 'muted')}</button>`).join('')}
+      <button class="card row-card" data-action="past-pick" data-id=""><div class="grow"><h3>Χωρίς πρόγραμμα</h3><p class="muted small">Διαλέγεις μόνος σου τις ασκήσεις</p></div>${icon('right', 'muted')}</button>
+    </div>`);
+}
+function newPastSession(wid) {
+  const k = pastDate && pastDate <= today() ? pastDate : today();
+  const w = wid ? workoutById(wid) : null;
+  const start = parseKey(k); start.setHours(18, 0, 0, 0);
+  const ex = w ? w.items.map(it => {
+    const e = itemDef(it), last = lastFor(e.id, addDays(k, -1));
+    const kg = e.kind === 'weight' && last ? num(last.sets[0].kg) : null;
+    return { id: e.id, name: e.name, kind: e.kind, target: { sets: e.sets, reps: e.reps },
+      sets: Array.from({ length: e.sets }, () => ({ kg, reps: e.reps, done: true })) };
+  }) : [];
+  sEdit = { id: 's' + uid(), date: k, name: w ? w.name : '', start: start.getTime(), end: start.getTime() + 3600000, ex, mins: 60, isNew: true };
+  exPick = w ? null : { mode: 'sedit', group: '', q: '' };
+  closeModal(); renderSEdit(true);
 }
 
 // ---------- αλλαγή παλιάς προπόνησης ----------
@@ -230,7 +270,7 @@ function renderSEdit(first) {
     }).join('') || '<p class="muted center small">Δεν έχει ασκήσεις. Πρόσθεσε τουλάχιστον μία.</p>'}</div>
     <button class="add-line" data-action="s-add-ex">${icon('plus')} Πρόσθεσε άσκηση</button>
     <div class="row gap end"><button class="btn ghost" data-action="modal-close">Άκυρο</button><button class="btn primary" data-action="s-save">Αποθήκευση</button></div>`;
-  setModal('Αλλαγή προπόνησης', body, first, '.sheet-body');
+  setModal(c.isNew ? 'Προπόνηση που ξέχασες' : 'Αλλαγή προπόνησης', body, first, '.sheet-body');
 }
 function sEditSetAdd(ei) {
   const e = sEdit.ex[ei], last = e.sets[e.sets.length - 1];
@@ -247,19 +287,20 @@ function sEditPick(id) {
 }
 function saveSessionEdit() {
   const c = sEdit; if (!c) return;
-  const idx = DB.sessions.findIndex(x => x.id === c.id); if (idx < 0) { closeModal(); return; }
+  const idx = DB.sessions.findIndex(x => x.id === c.id); if (idx < 0 && !c.isNew) { closeModal(); return; }
   const ex = c.ex.map(e => ({ ...e, sets: e.sets.filter(st => num(st.reps) != null || num(st.kg) != null).map(st => ({ kg: num(st.kg), reps: num(st.reps), done: true })) }))
     .filter(e => e.sets.length);
-  if (!ex.length) { toast('Βάλε τουλάχιστον ένα σετ. Για να τη σβήσεις, πάτα «Διαγραφή».', 'bad'); return; }
+  if (!ex.length) { toast(c.isNew ? 'Πρόσθεσε τουλάχιστον μία άσκηση με ένα σετ.' : 'Βάλε τουλάχιστον ένα σετ. Για να τη σβήσεις, πάτα «Διαγραφή».', 'bad'); return; }
   if (!c.date || c.date > today()) { toast('Διάλεξε μια μέρα μέχρι σήμερα.', 'bad'); return; }
   const mins = Math.min(600, Math.max(1, Math.round(num(c.mins) || 0)));
   if (!num(c.mins)) { toast('Γράψε πόσα λεπτά κράτησε.', 'bad'); return; }
   // ίδια ώρα έναρξης, στη μέρα που διάλεξες
-  const old = new Date(DB.sessions[idx].start), d = parseKey(c.date);
+  const old = new Date(c.isNew ? c.start : DB.sessions[idx].start), d = parseKey(c.date);
   d.setHours(old.getHours(), old.getMinutes(), 0, 0);
-  const { mins: _m, ...rest } = c;
-  DB.sessions[idx] = { ...rest, name: (c.name || '').trim(), ex, start: d.getTime(), end: d.getTime() + mins * 60000 };
-  save(); closeModal(); render(); toast(`${icon('check')} Η προπόνηση άλλαξε`);
+  const { mins: _m, isNew, ...rest } = c;
+  const clean = { ...rest, name: (c.name || '').trim(), ex, start: d.getTime(), end: d.getTime() + mins * 60000 };
+  if (isNew) DB.sessions.push(clean); else DB.sessions[idx] = clean;
+  save(); closeModal(); render(); toast(`${icon('check')} ${isNew ? `Γράφτηκε η προπόνηση της ${esc(shortDate(c.date))}` : 'Η προπόνηση άλλαξε'}`);
 }
 
 // ---------- προπόνηση σε εξέλιξη ----------

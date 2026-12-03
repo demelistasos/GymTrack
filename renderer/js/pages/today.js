@@ -160,11 +160,12 @@ function pageToday() {
           const dd = parseKey(d).getDay();
           const trained = DB.sessions.some(s => s.date === d);
           const planned = workoutsFor(d).length > 0;
-          return `
-            <div class="wd ${trained ? 'trained' : ''} ${planned ? 'planned' : ''} ${d === k ? 'now' : ''}">
-              <span>${DAYS_SHORT[dd]}</span>
-              <i>${trained ? icon('check') : parseKey(d).getDate()}</i>
-            </div>`;
+          const cls = `wd ${trained ? 'trained' : ''} ${planned ? 'planned' : ''} ${d === k ? 'now' : ''}`;
+          const inner = `<span>${DAYS_SHORT[dd]}</span><i>${trained ? icon('check') : parseKey(d).getDate()}</i>`;
+          // μέρες μέχρι σήμερα: πατάς και βλέπεις ή γράφεις την προπόνηση
+          return d <= k
+            ? `<button class="${cls}" data-action="day-open" data-date="${d}" aria-label="${esc(longDate(d))}${trained ? ', έγινε προπόνηση' : ''}">${inner}</button>`
+            : `<div class="${cls} future">${inner}</div>`;
         }).join('')}
       </div>
       <div class="mini-stats">

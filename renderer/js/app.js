@@ -90,6 +90,9 @@ const actions = {
   'ex-edit': el => editExercise(el.dataset.id),
   'ex-delete': el => { const id = el.dataset.id; closeModal(); confirmBox('Διαγραφή άσκησης', 'Η άσκηση σβήνεται και φεύγει από όποια προπόνηση την έχει. Οι προπονήσεις που έχεις ήδη κάνει μένουν στο ιστορικό.', 'Διαγραφή', () => { DB.customExercises = DB.customExercises.filter(e => e.id !== id); DB.workouts.forEach(w => { w.items = w.items.filter(i => i.id !== id); }); save(); render(); }); },
   'session-open': el => sessionDetail(el.dataset.id),
+  'day-open': el => openDay(el.dataset.date),
+  'past-new': el => { closeModal(); openPastChooser(el.dataset.date); },
+  'past-pick': el => newPastSession(el.dataset.id),
   'session-edit': el => { const id = el.dataset.id; closeModal(); editSession(id); },
   's-set-add': el => sEditSetAdd(+el.dataset.ei),
   's-set-remove': el => { sEdit.ex[+el.dataset.ei].sets.splice(+el.dataset.si, 1); renderSEdit(); },
@@ -177,6 +180,7 @@ document.addEventListener('input', e => {
   } else if (el.dataset.field === 's-name' && sEdit) sEdit.name = el.value;
   else if (el.dataset.field === 's-mins' && sEdit) sEdit.mins = el.value.replace(/[^\d]/g, '');
   else if (el.dataset.field === 's-date' && sEdit) sEdit.date = el.value;
+  else if (el.dataset.field === 'past-date') pastDate = el.value;
   else if (el.dataset.field === 'pick-q') { pick.q = el.value; renderPicker(); }
   else if (el.dataset.field === 'w-name' && wEdit) wEdit.name = el.value;
   else if (el.dataset.field === 'ex-q' && exPick) { exPick.q = el.value; renderPickerOnly(); keepFocus('ex-q'); }
@@ -187,6 +191,7 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.field === 'rest') { DB.program.rest = +el.value; save(); }
   else if (el.dataset.field === 's-date' && sEdit) sEdit.date = el.value;
+  else if (el.dataset.field === 'past-date') pastDate = el.value;
   else if (el.dataset.field === 'prog-ex') { progEx = el.value; render(); }
   // οι επιλογές με κουκκίδα (radio) δείχνουν ποια είναι διαλεγμένη
   if (el.type === 'radio') { $$(`input[name="${el.name}"]`, el.form).forEach(r => r.closest('label').classList.toggle('on', r.checked)); if (el.form && el.form.dataset.form === 'profile') previewTargets(el.form); }
