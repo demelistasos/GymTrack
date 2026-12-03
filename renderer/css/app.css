@@ -286,6 +286,11 @@ details[open] summary { margin-bottom: 12px; color: var(--text); }
 .date-badge span { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
 .detail-ex { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .detail-ex:last-child { border: 0; }
+/* αλλαγή παλιάς προπόνησης */
+.sedit-ex { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sedit-ex:last-child { border-bottom: 0; }
+.sedit-ex .btn.small { align-self: flex-start; }
+.sedit-ex .set-row .icon-btn.sm { justify-self: center; }
 .set-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .set-chip { padding: 5px 10px; border-radius: 9px; background: var(--surface-2); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .good-chip { background: var(--accent-soft); color: var(--accent); }

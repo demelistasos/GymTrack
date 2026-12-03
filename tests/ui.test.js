@@ -116,6 +116,32 @@ async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.
     check(await page.$eval('#modal', m => /ρεκόρ/i.test(m.innerText)), `${tag}: δείχνει νέο ρεκόρ`);
     await shot(page, `${s}-3-finish`);
     await page.click('#modal [data-action="modal-close"] >> nth=-1'); await wait(page);
+    // --- ιστορικό: άνοιγμα και αλλαγή παλιάς προπόνησης ---
+    await page.click('.tabs .tab[data-k="history"]'); await wait(page);
+    const n0 = await page.evaluate(() => DB.sessions.length);
+    await page.click('.row-card[data-id="s3"]'); await wait(page);
+    check(await page.$('#modal [data-action="session-edit"]') !== null, `${tag}: η παλιά προπόνηση έχει «Αλλαγή»`);
+    await page.click('#modal [data-action="session-edit"]'); await wait(page);
+    await page.locator('#modal input[data-sset="kg"]').nth(0).fill('42,5');
+    await page.locator('#modal input[data-sset="reps"]').nth(3).fill('8');
+    await page.fill('#modal [data-field="s-mins"]', '65');
+    await page.fill('#modal [data-field="s-name"]', 'Πόδια');
+    await page.click('#modal [data-action="s-set-add"] >> nth=1'); await wait(page);
+    await page.click('#modal [data-action="s-ex-remove"] >> nth=0'); await wait(page);
+    await page.click('#modal [data-action="s-add-ex"]'); await wait(page);
+    await page.fill('[data-field="ex-q"]', 'γάμπες'); await wait(page);
+    await page.click('[data-action="pick-ex"][data-id="calf"]'); await wait(page);
+    check(await page.$('#modal [data-action="s-save"]') !== null, `${tag}: μετά την επιλογή γυρνάει στην αλλαγή`);
+    check(await overflow(page) <= 2, `${tag}: η αλλαγή προπόνησης χωράει στο πλάτος`);
+    await shot(page, `${s}-9-session-edit`);
+    await page.click('#modal [data-action="s-save"]'); await wait(page);
+    check(await page.evaluate(n => {
+      const x = DB.sessions.find(s => s.id === 's3');
+      return DB.sessions.length === n && x.name === 'Πόδια' && Math.round((x.end - x.start) / 60000) === 65
+        && x.ex[0].id === 'squat' && x.ex[0].sets[0].kg === 42.5 && x.ex[0].sets[0].reps === 8 && x.ex[0].sets[1].kg === 24.5 && x.ex[0].sets.length === 4 && x.ex[1].sets.length === 3
+        && x.ex[0].sets.every(st => st.done) && !x.ex.some(e => e.id === 'warmup') && x.ex[x.ex.length - 1].id === 'calf';
+    }, n0), `${tag}: η αλλαγή στην παλιά προπόνηση αποθηκεύτηκε`);
+    check(await page.evaluate(() => bestKg('squat') >= 42.5), `${tag}: τα ρεκόρ λογαριάζουν την αλλαγή`);
     // --- διατροφή ---
     await page.click('#nav button[data-page="food"]'); await wait(page);
     await page.click('.tabs .tab[data-k="log"]'); await wait(page);

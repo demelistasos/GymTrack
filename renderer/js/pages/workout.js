@@ -7,7 +7,8 @@ let restEnd = null, restTotal = 0;
 let openTips = new Set();
 let libGroup = '', libQ = '';      // φίλτρα βιβλιοθήκης
 let wEdit = null;                  // η προπόνηση που φτιάχνεται / αλλάζει
-let exPick = null;                 // επιλογή ασκήσεων: { mode: 'editor' | 'session', group, q }
+let exPick = null;                 // επιλογή ασκήσεων: { mode: 'editor' | 'session' | 'sedit', group, q }
+let sEdit = null;                  // παλιά προπόνηση (από το ιστορικό) που αλλάζει
 
 const KIND_LABEL = { weight: 'κιλά × επαναλήψεις', reps: 'επαναλήψεις', time: 'χρόνος', cardio: 'αερόβιο' };
 const repUnit = ex => ex.kind === 'time' ? 'δευτ.' : ex.kind === 'cardio' ? 'λεπτά' : 'επαν.';
@@ -62,7 +63,7 @@ function openWorkoutEditor(id) {
   renderEditor(true);
 }
 function setModal(title, body, first, keepScrollSel) {
-  if (first || !$('#modal').classList.contains('open')) { openModal(title, body, { wide: true, onClose: () => { wEdit = null; exPick = null; } }); return; }
+  if (first || !$('#modal').classList.contains('open')) { openModal(title, body, { wide: true, onClose: () => { wEdit = null; exPick = null; sEdit = null; } }); return; }
   const sc = keepScrollSel ? ($(keepScrollSel) || {}).scrollTop || 0 : 0;
   $('#modal .sheet-head h2').innerHTML = title;
   $('#modal .sheet-body').innerHTML = body;
@@ -117,7 +118,7 @@ function filterExercises(group, q) {
 }
 function pickerBody() {
   const p = exPick;
-  const chosen = p.mode === 'editor' ? new Set(wEdit.items.map(i => i.id)) : new Set(DB.active.ex.map(e => e.id));
+  const chosen = new Set(p.mode === 'editor' ? wEdit.items.map(i => i.id) : p.mode === 'sedit' ? sEdit.ex.map(e => e.id) : DB.active.ex.map(e => e.id));
   const list = filterExercises(p.group, p.q);
   const groups = GROUPS.filter(g => allExercises().some(e => (e.group || 'Άλλο') === g));
   return `<div class="picker">
@@ -127,15 +128,18 @@ function pickerBody() {
         <div class="grow"><b>${esc(e.name)}</b><span class="muted small">${esc(e.group || 'Άλλο')} · ${KIND_LABEL[e.kind] || ''}</span></div>
         <span class="pick-check">${icon(chosen.has(e.id) ? 'check' : 'plus')}</span></button>`).join('') || '<p class="muted center">Δεν βρέθηκε. Μπορείς να φτιάξεις δική σου άσκηση από την καρτέλα «Ασκήσεις».</p>'}</div>
     ${p.mode === 'editor' ? `<button class="btn primary block" data-action="w-pick-done">${icon('check')} Έτοιμο (${wEdit.items.length} ασκήσεις)</button>` : ''}
+    ${p.mode === 'sedit' ? `<button class="btn ghost block" data-action="s-pick-back">Πίσω</button>` : ''}
   </div>`;
 }
 function renderPickerOnly() {
   if (!exPick) return;
   if (exPick.mode === 'editor') { renderEditor(); return; }
+  if (exPick.mode === 'sedit') { renderSEdit(); return; }
   setModal('Πρόσθεσε άσκηση', pickerBody(), !$('#modal').classList.contains('open'), '.ex-pick-list');
 }
 function pickExercise(id) {
   const e = exById(id); if (!e) return;
+  if (exPick.mode === 'sedit') { sEditPick(id); return; }
   if (exPick.mode === 'editor') {
     const i = wEdit.items.findIndex(x => x.id === id);
     if (i >= 0) wEdit.items.splice(i, 1); else wEdit.items.push({ id, sets: e.sets || 3, reps: e.reps || 10 });
@@ -181,7 +185,81 @@ function sessionDetail(id) {
     <p class="muted">${longDate(s.date)} · ${Math.max(1, Math.round((s.end - s.start) / 60000))} λεπτά · ${fmt(sessionVolume(s))} kg συνολικός όγκος</p>
     <div class="list">${s.ex.filter(e => doneSets(e).length).map(e => `<div class="detail-ex"><b>${esc(e.name)}</b>
       <div class="set-chips">${doneSets(e).map(st => `<span class="set-chip">${e.kind === 'weight' ? `${fmt(num(st.kg), 1)} kg × ${esc(st.reps)}` : `${esc(st.reps)} ${repUnit(e)}`}</span>`).join('')}</div></div>`).join('') || '<p class="muted">Δεν καταγράφηκαν σετ.</p>'}</div>
-    <div class="row end gap"><button class="btn danger ghost" data-action="session-delete" data-id="${s.id}">${icon('trash')} Διαγραφή</button><button class="btn primary" data-action="modal-close">Εντάξει</button></div>`);
+    <div class="row gap between"><button class="btn danger ghost" data-action="session-delete" data-id="${s.id}">${icon('trash')} Διαγραφή</button>
+      <div class="row gap"><button class="btn ghost" data-action="session-edit" data-id="${s.id}">${icon('edit')} Αλλαγή</button><button class="btn primary" data-action="modal-close">Εντάξει</button></div></div>`);
+}
+
+// ---------- αλλαγή παλιάς προπόνησης ----------
+// Αλλάζεις κιλά, επαναλήψεις, σετ, ασκήσεις, μέρα και διάρκεια. Μετράνε μόνο τα σετ που είχαν γίνει.
+function editSession(id) {
+  const s = DB.sessions.find(x => x.id === id); if (!s) return;
+  const c = JSON.parse(JSON.stringify(s));
+  c.ex.forEach(e => { e.sets = doneSets(e); });
+  c.ex = c.ex.filter(e => e.sets.length);
+  c.mins = Math.max(1, Math.round((s.end - s.start) / 60000));
+  sEdit = c; exPick = null;
+  renderSEdit(true);
+}
+function renderSEdit(first) {
+  const c = sEdit; if (!c) return;
+  if (exPick && exPick.mode === 'sedit') {
+    setModal('Πρόσθεσε άσκηση', pickerBody(), first, '.ex-pick-list'); return;
+  }
+  const body = `<div class="form">
+      <label>Τίτλος<input data-field="s-name" value="${esc(c.name || '')}" placeholder="π.χ. Upper A" maxlength="40"></label>
+      <div class="two">
+        <label>Μέρα<input type="date" data-field="s-date" value="${c.date}" max="${today()}"></label>
+        <label>Διάρκεια (λεπτά)<input data-field="s-mins" inputmode="numeric" value="${c.mins}"></label>
+      </div>
+    </div>
+    <div class="list sedit-list">${c.ex.map((e, ei) => {
+      const w = e.kind === 'weight';
+      return `<div class="sedit-ex">
+        <div class="card-head"><b>${esc(e.name)}</b><button type="button" class="icon-btn sm" data-action="s-ex-remove" data-ei="${ei}" aria-label="Αφαίρεση άσκησης">${icon('x')}</button></div>
+        <div class="sets">
+          <div class="set-row head ${w ? 'w' : ''}"><span>Σετ</span>${w ? '<span>kg</span>' : ''}<span>${repUnit(e)}</span><span></span></div>
+          ${e.sets.map((st, si) => `<div class="set-row ${w ? 'w' : ''}">
+            <span class="set-n">${si + 1}</span>
+            ${w ? `<input class="num-in" inputmode="decimal" data-sset="kg" data-ei="${ei}" data-si="${si}" value="${st.kg == null ? '' : esc(String(st.kg).replace('.', ','))}" placeholder="0" aria-label="κιλά σετ ${si + 1}">` : ''}
+            <input class="num-in" inputmode="numeric" data-sset="reps" data-ei="${ei}" data-si="${si}" value="${st.reps == null ? '' : esc(st.reps)}" placeholder="0" aria-label="${repUnit(e)} σετ ${si + 1}">
+            <button type="button" class="icon-btn sm" data-action="s-set-remove" data-ei="${ei}" data-si="${si}" aria-label="Σβήσε το σετ ${si + 1}">${icon('trash')}</button>
+          </div>`).join('')}
+        </div>
+        <button type="button" class="btn small ghost" data-action="s-set-add" data-ei="${ei}">${icon('plus')} Σετ</button>
+      </div>`;
+    }).join('') || '<p class="muted center small">Δεν έχει ασκήσεις. Πρόσθεσε τουλάχιστον μία.</p>'}</div>
+    <button class="add-line" data-action="s-add-ex">${icon('plus')} Πρόσθεσε άσκηση</button>
+    <div class="row gap end"><button class="btn ghost" data-action="modal-close">Άκυρο</button><button class="btn primary" data-action="s-save">Αποθήκευση</button></div>`;
+  setModal('Αλλαγή προπόνησης', body, first, '.sheet-body');
+}
+function sEditSetAdd(ei) {
+  const e = sEdit.ex[ei], last = e.sets[e.sets.length - 1];
+  e.sets.push({ kg: last ? last.kg : '', reps: last ? last.reps : (e.target && e.target.reps) || '', done: true });
+  renderSEdit();
+}
+function sEditPick(id) {
+  const e = exById(id); if (!e) return;
+  if (!sEdit.ex.some(x => x.id === id)) {
+    sEdit.ex.push({ id, name: e.name, kind: e.kind, target: { sets: e.sets || 3, reps: e.reps || 10 },
+      sets: [{ kg: '', reps: e.reps || 10, done: true }] });
+  }
+  exPick = null; renderSEdit();
+}
+function saveSessionEdit() {
+  const c = sEdit; if (!c) return;
+  const idx = DB.sessions.findIndex(x => x.id === c.id); if (idx < 0) { closeModal(); return; }
+  const ex = c.ex.map(e => ({ ...e, sets: e.sets.filter(st => num(st.reps) != null || num(st.kg) != null).map(st => ({ kg: num(st.kg), reps: num(st.reps), done: true })) }))
+    .filter(e => e.sets.length);
+  if (!ex.length) { toast('Βάλε τουλάχιστον ένα σετ. Για να τη σβήσεις, πάτα «Διαγραφή».', 'bad'); return; }
+  if (!c.date || c.date > today()) { toast('Διάλεξε μια μέρα μέχρι σήμερα.', 'bad'); return; }
+  const mins = Math.min(600, Math.max(1, Math.round(num(c.mins) || 0)));
+  if (!num(c.mins)) { toast('Γράψε πόσα λεπτά κράτησε.', 'bad'); return; }
+  // ίδια ώρα έναρξης, στη μέρα που διάλεξες
+  const old = new Date(DB.sessions[idx].start), d = parseKey(c.date);
+  d.setHours(old.getHours(), old.getMinutes(), 0, 0);
+  const { mins: _m, ...rest } = c;
+  DB.sessions[idx] = { ...rest, name: (c.name || '').trim(), ex, start: d.getTime(), end: d.getTime() + mins * 60000 };
+  save(); closeModal(); render(); toast(`${icon('check')} Η προπόνηση άλλαξε`);
 }
 
 // ---------- προπόνηση σε εξέλιξη ----------

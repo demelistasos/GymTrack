@@ -90,6 +90,13 @@ const actions = {
   'ex-edit': el => editExercise(el.dataset.id),
   'ex-delete': el => { const id = el.dataset.id; closeModal(); confirmBox('Διαγραφή άσκησης', 'Η άσκηση σβήνεται και φεύγει από όποια προπόνηση την έχει. Οι προπονήσεις που έχεις ήδη κάνει μένουν στο ιστορικό.', 'Διαγραφή', () => { DB.customExercises = DB.customExercises.filter(e => e.id !== id); DB.workouts.forEach(w => { w.items = w.items.filter(i => i.id !== id); }); save(); render(); }); },
   'session-open': el => sessionDetail(el.dataset.id),
+  'session-edit': el => { const id = el.dataset.id; closeModal(); editSession(id); },
+  's-set-add': el => sEditSetAdd(+el.dataset.ei),
+  's-set-remove': el => { sEdit.ex[+el.dataset.ei].sets.splice(+el.dataset.si, 1); renderSEdit(); },
+  's-ex-remove': el => { sEdit.ex.splice(+el.dataset.ei, 1); renderSEdit(); },
+  's-add-ex': () => { exPick = { mode: 'sedit', group: '', q: '' }; renderSEdit(); },
+  's-pick-back': () => { exPick = null; renderSEdit(); },
+  's-save': () => saveSessionEdit(),
   'session-delete': el => { const id = el.dataset.id; closeModal(); confirmBox('Διαγραφή προπόνησης', 'Να σβηστεί αυτή η προπόνηση από το ιστορικό;', 'Διαγραφή', () => { DB.sessions = DB.sessions.filter(s => s.id !== id); save(); render(); }); },
   // διατροφή
   'food-tab': el => { foodTab = el.dataset.k; render(); },
@@ -165,7 +172,12 @@ document.addEventListener('input', e => {
     s[el.dataset.set] = el.value.replace(/[^\d.,]/g, '');
     if (el.dataset.set === 'kg') s.edited = true;
     save();
-  } else if (el.dataset.field === 'pick-q') { pick.q = el.value; renderPicker(); }
+  } else if (el.dataset.sset && sEdit) {
+    sEdit.ex[+el.dataset.ei].sets[+el.dataset.si][el.dataset.sset] = el.value.replace(/[^\d.,]/g, '');
+  } else if (el.dataset.field === 's-name' && sEdit) sEdit.name = el.value;
+  else if (el.dataset.field === 's-mins' && sEdit) sEdit.mins = el.value.replace(/[^\d]/g, '');
+  else if (el.dataset.field === 's-date' && sEdit) sEdit.date = el.value;
+  else if (el.dataset.field === 'pick-q') { pick.q = el.value; renderPicker(); }
   else if (el.dataset.field === 'w-name' && wEdit) wEdit.name = el.value;
   else if (el.dataset.field === 'ex-q' && exPick) { exPick.q = el.value; renderPickerOnly(); keepFocus('ex-q'); }
   else if (el.dataset.field === 'lib-q') { libQ = el.value; render(); keepFocus('lib-q'); }
@@ -174,6 +186,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.field === 'rest') { DB.program.rest = +el.value; save(); }
+  else if (el.dataset.field === 's-date' && sEdit) sEdit.date = el.value;
   else if (el.dataset.field === 'prog-ex') { progEx = el.value; render(); }
   // οι επιλογές με κουκκίδα (radio) δείχνουν ποια είναι διαλεγμένη
   if (el.type === 'radio') { $$(`input[name="${el.name}"]`, el.form).forEach(r => r.closest('label').classList.toggle('on', r.checked)); if (el.form && el.form.dataset.form === 'profile') previewTargets(el.form); }
@@ -181,7 +194,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeModal();
   // Enter στα κιλά/επαναλήψεις: πάει στο επόμενο πεδίο
-  if (e.key === 'Enter' && e.target.dataset.set) { e.preventDefault(); const ins = $$('.num-in'); const i = ins.indexOf(e.target); if (ins[i + 1]) ins[i + 1].focus(); else e.target.blur(); }
+  if (e.key === 'Enter' && (e.target.dataset.set || e.target.dataset.sset)) { e.preventDefault(); const ins = $$('.num-in'); const i = ins.indexOf(e.target); if (ins[i + 1]) ins[i + 1].focus(); else e.target.blur(); }
 });
 
 // ---------- εκκίνηση ----------
