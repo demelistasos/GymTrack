@@ -1,7 +1,7 @@
 {
   "name": "gymtrack",
   "productName": "GymTrack",
-  "version": "0.1.0",
+  "version": "0.1.13",
   "description": "GymTrack – προπόνηση και διατροφή",
   "main": "main.js",
   "author": "demelistasos",
@@ -9,7 +9,8 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never",
-    "android": "cap sync android && cd android && gradlew.bat assembleDebug",
+    "android": "cap sync android && android\\gradlew.bat -p android assembleDebug && node scripts/to-releases.js android",
+    "windows": "electron-builder --publish never && node scripts/to-releases.js windows",
     "test": "node tests/unit.test.js && node tests/ui.test.js"
   },
   "dependencies": {
