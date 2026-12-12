@@ -5,7 +5,10 @@
 
 const WEB_VERSION = '__VERSION__'; // το βάζει το GitHub κατά τη δημοσίευση
 const isWeb = () => !isApp() && /^https?:$/.test(location.protocol);
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// εφαρμογή Android/iOS (Capacitor): η ίδια σελίδα μέσα σε κανονική εφαρμογή
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const nativePlugin = name => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name]) || null;
+const isStandalone = () => isNative() || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const webVersion = () => WEB_VERSION.startsWith('__') ? 'δοκιμαστική' : WEB_VERSION;
 
 // ---------- χωρίς internet + νέες εκδόσεις ----------
@@ -14,6 +17,7 @@ function setupWeb() {
   if (!isWeb()) return;
   // ζητάμε από τον browser να μη σβήνει τα δεδομένα όταν γεμίσει ο χώρος
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch { /* τίποτα */ }
+  if (isNative()) { setupNative(); return; } // η εφαρμογή έχει ήδη τα αρχεία της, δεν θέλει service worker
   if (!('serviceWorker' in navigator)) return;
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
@@ -27,6 +31,18 @@ function setupWeb() {
   });
 }
 
+// ---------- εφαρμογή Android: κουμπί «πίσω» ----------
+// κλείνει πρώτα ένα ανοιχτό παράθυρο, μετά γυρίζει στο «Σήμερα», μετά βγαίνει
+function setupNative() {
+  const app = nativePlugin('App'); if (!app) return;
+  app.addListener('backButton', () => {
+    const m = $('#modal');
+    if (m && m.classList.contains('open')) { closeModal(); return; }
+    if (route !== 'today') { go('today'); return; }
+    app.exitApp();
+  });
+}
+
 // ---------- αντίγραφο ασφαλείας σε αρχείο ----------
 async function webExport() {
   await persist();
@@ -34,6 +50,16 @@ async function webExport() {
   const text = JSON.stringify(DB, null, 1);
   const file = new File([text], name, { type: 'application/json' });
   const done = () => { DB.settings.lastBackup = today(); save(); render(); };
+  // εφαρμογή Android/iOS: γράφουμε το αρχείο και ανοίγει η «Κοινοποίηση» (Drive, Αρχεία, email…)
+  const fs = nativePlugin('Filesystem'), share = nativePlugin('Share');
+  if (isNative() && fs && share) {
+    try {
+      const w = await fs.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+      await share.share({ title: 'Αντίγραφο GymTrack', files: [w.uri] });
+      done(); toast(`${icon('check')} Το αντίγραφο έγινε`);
+    } catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Δεν έγινε το αντίγραφο.', 'bad'); }
+    return;
+  }
   // στο iPhone ανοίγει το «Κοινοποίηση»: «Αποθήκευση στα Αρχεία» ή αποστολή στον εαυτό σου
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Αντίγραφο GymTrack' }); done(); toast(`${icon('check')} Το αντίγραφο έγινε`); }
@@ -71,6 +97,8 @@ function backupDue() {
 let wakeLock = null;
 async function keepAwake() {
   const want = !!(DB && DB.active) && document.visibilityState === 'visible';
+  const ka = isNative() && nativePlugin('KeepAwake');
+  if (ka) { try { await (want ? ka.keepAwake() : ka.allowSleep()); } catch { /* τίποτα */ } return; }
   try {
     if (want && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }

@@ -9,10 +9,19 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never",
+    "android": "cap sync android && cd android && gradlew.bat assembleDebug",
     "test": "node tests/unit.test.js && node tests/ui.test.js"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
@@ -31,13 +40,32 @@
       "output": "dist"
     },
     "win": {
-      "target": [{ "target": "zip", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png",
       "artifactName": "GymTrack-Windows-${version}.${ext}",
-      "extraFiles": [{ "from": "build/ΔΙΑΒΑΣΕ ΜΕ.txt", "to": "ΔΙΑΒΑΣΕ ΜΕ.txt" }]
+      "extraFiles": [
+        {
+          "from": "build/ΔΙΑΒΑΣΕ ΜΕ.txt",
+          "to": "ΔΙΑΒΑΣΕ ΜΕ.txt"
+        }
+      ]
     },
     "mac": {
-      "target": [{ "target": "zip", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "icon": "build/icon.png",
       "category": "public.app-category.healthcare-fitness",
       "identity": "-",
