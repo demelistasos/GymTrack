@@ -10,7 +10,8 @@
     "start": "electron .",
     "dist": "electron-builder --publish never",
     "android": "cap sync android && android\\gradlew.bat -p android assembleDebug && node scripts/to-releases.js android",
-    "windows": "electron-builder --publish never && node scripts/to-releases.js windows",
+    "ios": "node scripts/ios-version.js && cap sync ios && cap open ios",
+    "windows":"electron-builder --publish never && node scripts/to-releases.js windows",
     "test": "node tests/unit.test.js && node tests/ui.test.js"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2"
   },
