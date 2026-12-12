@@ -53,8 +53,8 @@ function foodLog() {
           ${weekAvg(week, t)}
         </div>
         <div class="card water">
-          <div class="card-head"><h3>${icon('drop', 'blue')} Νερό</h3><span class="muted">${DB.water[k] || 0}/${DB.settings.waterGoal} ποτήρια</span></div>
-          <div class="stepper"><button class="icon-btn" data-action="water-step" data-n="-1" data-date="${k}" aria-label="Λιγότερο">${icon('minus')}</button><b>${DB.water[k] || 0}</b><button class="icon-btn" data-action="water-step" data-n="1" data-date="${k}" aria-label="Περισσότερο">${icon('plus')}</button></div>
+          <div class="card-head"><h3>${icon('drop', 'blue')} Νερό</h3><span class="muted">στόχος ${litres(DB.settings.waterGoal)}</span></div>
+          <div class="stepper"><button class="icon-btn" data-action="water-step" data-n="-${WATER_STEP}" data-date="${k}" aria-label="Λιγότερο">${icon('minus')}</button><b>${litres(DB.water[k])}</b><button class="icon-btn" data-action="water-step" data-n="${WATER_STEP}" data-date="${k}" aria-label="Περισσότερο">${icon('plus')}</button></div>
         </div>
         <div class="card tipcard"><h3>${icon('info')} Θυμήσου</h3><p class="muted">Βάλε πρωτεΐνη σε κάθε γεύμα. Δεν χρειάζεται να είσαι τέλειος. Αν τρως σωστά τα περισσότερα γεύματα της εβδομάδας, είσαι μια χαρά.</p></div>
       </div>

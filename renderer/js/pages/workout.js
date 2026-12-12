@@ -373,7 +373,8 @@ function setDone(ei, si) {
   }
   save(); render();
 }
-function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; tick(); }
+function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; restNotify(restEnd); tick(); }
+function stopRest() { restEnd = null; restNotifyCancel(); }
 function tick() {
   const el = $('#elapsed'); if (el && DB.active) el.textContent = mmss((Date.now() - DB.active.start) / 1000);
   const r = $('#rest');
@@ -401,7 +402,7 @@ function beep() {
 function finishWorkout() {
   const a = DB.active;
   const any = a.ex.some(e => doneSets(e).length);
-  if (!any) { confirmBox('Κανένα σετ', 'Δεν έχεις σημειώσει κανένα σετ ως «έγινε». Να κλείσει η προπόνηση χωρίς να αποθηκευτεί;', 'Κλείσιμο χωρίς αποθήκευση', () => { DB.active = null; restEnd = null; save(); render(); }); return; }
+  if (!any) { confirmBox('Κανένα σετ', 'Δεν έχεις σημειώσει κανένα σετ ως «έγινε». Να κλείσει η προπόνηση χωρίς να αποθηκευτεί;', 'Κλείσιμο χωρίς αποθήκευση', () => { DB.active = null; stopRest(); save(); render(); }); return; }
   // ρεκόρ: σύγκριση με όλες τις προηγούμενες
   const prs = [];
   for (const e of a.ex) if (e.kind === 'weight') {
@@ -410,7 +411,7 @@ function finishWorkout() {
   }
   a.end = Date.now();
   a.ex = a.ex.map(e => ({ ...e, sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps), done: !!s.done })) }));
-  DB.sessions.push(a); DB.active = null; restEnd = null;
+  DB.sessions.push(a); DB.active = null; stopRest();
   save(); render();
   const min = Math.max(1, Math.round((a.end - a.start) / 60000));
   openModal('Η προπόνηση ολοκληρώθηκε', `<div class="finish">

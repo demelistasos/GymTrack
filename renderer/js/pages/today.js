@@ -12,7 +12,7 @@ function pageToday() {
   const t = targets(), tot = dayTotals(k);
   const ws = weekSessions(k), goalW = weekGoal();
   const trainedToday = DB.sessions.some(s => s.date === k);
-  const water = DB.water[k] || 0, wg = DB.settings.waterGoal || 8;
+  const water = DB.water[k] || 0, wg = DB.settings.waterGoal || 2;
   const w = latestBody();
   const ws0 = weekStart(k);
 
@@ -135,15 +135,14 @@ function pageToday() {
     <div class="card water">
       <div class="card-head">
         <h3>${icon('drop', 'blue')} Νερό</h3>
-        <span class="muted">${water}/${wg} ποτήρια</span>
+        <span class="muted">${litres(water)} / ${litres(wg)}</span>
       </div>
-      <div class="glasses">
-        ${Array.from({ length: Math.max(wg, water) }, (_, i) =>
-          `<button class="glass ${i < water ? 'on' : ''}"
-                   data-action="water-set"
-                   data-n="${i < water && i === water - 1 ? i : i + 1}"
-                   aria-label="${i + 1} ποτήρια"></button>`
-        ).join('')}
+      <div class="bar"><i style="width:${Math.min(100, water / wg * 100)}%;background:var(--blue)"></i></div>
+      <div class="row gap wrap water-btns">
+        <button class="icon-btn" data-action="water-step" data-n="-${WATER_STEP}" data-date="${k}" aria-label="Λιγότερο νερό">${icon('minus')}</button>
+        <button class="btn small ghost" data-action="water-step" data-n="0.25" data-date="${k}">+0,25 L</button>
+        <button class="btn small ghost" data-action="water-step" data-n="0.5" data-date="${k}">+0,5 L</button>
+        <button class="btn small ghost" data-action="water-step" data-n="1" data-date="${k}">+1 L</button>
       </div>
     </div>`;
 

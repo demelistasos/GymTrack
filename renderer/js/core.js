@@ -9,6 +9,8 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 const round = (n, d = 0) => { const f = 10 ** d; return Math.round(n * f) / f; };
 const fmt = (n, d = 0) => n == null ? '–' : round(n, d).toLocaleString('el-GR', { maximumFractionDigits: d });
+const litres = n => `${fmt(n || 0, 2)} L`;
+const WATER_STEP = 0.25; // λίτρα ανά πάτημα (ένα ποτήρι)
 const pad = n => String(n).padStart(2, '0');
 
 // ---------- ημερομηνίες (πάντα τοπική ώρα, μορφή YYYY-MM-DD) ----------
@@ -37,11 +39,11 @@ function freshData() {
     sessions: [],          // ολοκληρωμένες προπονήσεις
     active: null,          // προπόνηση σε εξέλιξη
     food: {},              // { 'YYYY-MM-DD': [ {id,name,kcal,p,meal,qty} ] }
-    water: {},             // { 'YYYY-MM-DD': ποτήρια }
+    water: {},             // { 'YYYY-MM-DD': λίτρα }
     myFoods: [],           // δικά μου τρόφιμα
     body: [],              // ζυγίσεις { date, weight, waist }
     shop: DEFAULT_SHOP.map(([name, cat]) => ({ id: uid(), name, cat, done: false })),
-    settings: { theme: 'dark', waterGoal: 8 }
+    settings: { theme: 'dark', waterGoal: 2, waterUnit: 'L' }
   };
 }
 // συμπληρώνει ό,τι λείπει (π.χ. από παλιότερη έκδοση ή χαλασμένο αρχείο)
@@ -75,6 +77,12 @@ function normalize(d) {
   out.settings = { ...f.settings, ...(d.settings || {}) };
   for (const k of ['sessions', 'myFoods', 'body', 'shop']) if (!Array.isArray(out[k])) out[k] = f[k];
   for (const k of ['food', 'water']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
+  // παλιά δεδομένα: το νερό ήταν σε ποτήρια → λίτρα (1 ποτήρι = 0,25 L)
+  if (!(d.settings && d.settings.waterUnit === 'L')) {
+    for (const k of Object.keys(out.water)) out.water[k] = round((+out.water[k] || 0) * WATER_STEP, 2);
+    out.settings.waterGoal = round((+(d.settings && d.settings.waterGoal) || 8) * WATER_STEP, 2);
+    out.settings.waterUnit = 'L';
+  }
   out.version = VERSION;
   return out;
 }

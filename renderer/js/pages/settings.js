@@ -24,7 +24,7 @@ function pageSettings() {
         <div class="kv"><span>Στόχος</span><b>${(GOALS.find(g => g.v === p.goal) || GOALS[0]).label}</b></div>
       </div>
       <div class="card"><div class="card-head"><h3>Ημερήσιοι στόχοι</h3>${t.manual ? '<span class="pill">δικοί σου</span>' : '<span class="pill accent">αυτόματοι</span>'}</div>
-        ${t.ready ? `<div class="stat-row"><div><b>${fmt(t.kcal)}</b><span>kcal</span></div><div><b>${fmt(t.p)} g</b><span>πρωτεΐνη</span></div><div><b>${DB.settings.waterGoal}</b><span>ποτήρια νερό</span></div></div>
+        ${t.ready ? `<div class="stat-row"><div><b>${fmt(t.kcal)}</b><span>kcal</span></div><div><b>${fmt(t.p)} g</b><span>πρωτεΐνη</span></div><div><b>${litres(DB.settings.waterGoal)}</b><span>νερό</span></div></div>
           ${t.auto ? `<p class="muted small">Βασικός μεταβολισμός ${fmt(t.auto.bmr)} kcal · με την κίνησή σου καις περίπου ${fmt(t.auto.tdee)} kcal τη μέρα.</p>` : ''}` : '<p class="muted">Συμπλήρωσε ύψος και κιλά.</p>'}
         <p class="muted small">Ξαναϋπολογίζονται μόνοι τους κάθε φορά που γράφεις νέα κιλά.</p>
       </div>
@@ -65,7 +65,7 @@ function openProfile() {
     <fieldset><legend>Τι θέλεις να πετύχεις</legend><div class="opts">${GOALS.map(g => `<label class="opt ${p.goal === g.v ? 'on' : ''}"><input type="radio" name="goal" value="${g.v}" ${p.goal === g.v ? 'checked' : ''}><b>${g.label}</b><span>${g.hint}</span></label>`).join('')}</div></fieldset>
     <details ${m.kcal || m.p ? 'open' : ''}><summary>Θέλω να βάλω τους στόχους μόνος μου</summary>
       <div class="two"><label>Θερμίδες / μέρα<input name="mkcal" inputmode="numeric" value="${m.kcal || ''}" placeholder="αυτόματα"></label><label>Πρωτεΐνη / μέρα (g)<input name="mp" inputmode="numeric" value="${m.p || ''}" placeholder="αυτόματα"></label></div>
-      <label>Νερό / μέρα (ποτήρια)<input name="water" inputmode="numeric" value="${DB.settings.waterGoal}"></label>
+      <label>Νερό / μέρα (λίτρα)<input name="water" inputmode="decimal" value="${fmt(DB.settings.waterGoal, 2)}"></label>
     </details>
     <div class="preview" id="target-preview"></div>
     <div class="row end gap"><button type="button" class="btn ghost" data-action="modal-close">Άκυρο</button><button class="btn primary">Αποθήκευση</button></div>
@@ -92,7 +92,7 @@ function saveProfile(form) {
   if (profile.height && (profile.height < 120 || profile.height > 230)) { toast('Το ύψος δεν φαίνεται σωστό (σε εκατοστά).', 'bad'); return; }
   if (weight && (weight < 30 || weight > 300)) { toast('Τα κιλά δεν φαίνονται σωστά.', 'bad'); return; }
   DB.profile = profile;
-  if (water) DB.settings.waterGoal = Math.min(20, Math.max(1, Math.round(water)));
+  if (water) DB.settings.waterGoal = Math.min(6, Math.max(0.5, Math.round(water / WATER_STEP) * WATER_STEP));
   if (weight && weight !== currentWeight()) {
     const k = today(), ex = DB.body.find(b => b.date === k);
     if (ex) ex.weight = weight; else DB.body.push({ date: k, weight, waist: null });

@@ -43,6 +43,26 @@ function setupNative() {
   });
 }
 
+// ---------- εφαρμογή Android: ειδοποίηση στο τέλος της ξεκούρασης ----------
+// έρχεται και με κλειδωμένο κινητό ή με άλλη εφαρμογή ανοιχτή
+const REST_ID = 1;
+let restChannelReady = false;
+async function restNotify(endMs) {
+  const ln = isNative() && nativePlugin('LocalNotifications'); if (!ln) return;
+  try {
+    let p = await ln.checkPermissions();
+    if (p.display !== 'granted') p = await ln.requestPermissions();
+    if (p.display !== 'granted') return;
+    if (!restChannelReady) { await ln.createChannel({ id: 'rest', name: 'Τέλος ξεκούρασης', importance: 5, vibration: true, visibility: 1 }); restChannelReady = true; }
+    await ln.cancel({ notifications: [{ id: REST_ID }] });
+    await ln.schedule({ notifications: [{ id: REST_ID, channelId: 'rest', title: 'Τέλος ξεκούρασης', body: 'Πάμε για το επόμενο σετ!', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+  } catch { /* χωρίς ειδοποίηση */ }
+}
+async function restNotifyCancel() {
+  const ln = isNative() && nativePlugin('LocalNotifications'); if (!ln) return;
+  try { await ln.cancel({ notifications: [{ id: REST_ID }] }); } catch { /* τίποτα */ }
+}
+
 // ---------- αντίγραφο ασφαλείας σε αρχείο ----------
 async function webExport() {
   await persist();

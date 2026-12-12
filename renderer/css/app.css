@@ -240,12 +240,7 @@ button.wd:active i { transform: scale(.94); }
 .mini-stats b, .stat-row b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
 .mini-stats span, .stat-row span { font-size: 12px; color: var(--muted); }
 .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
-.glasses { display: flex; flex-wrap: wrap; gap: 8px; }
-.glass { width: 34px; height: 44px; border-radius: 6px 6px 12px 12px; border: 2px solid var(--muted-2); background: transparent; cursor: pointer; position: relative; overflow: hidden; padding: 0; transition: border-color .15s; }
-.glass::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--blue); transition: height .25s; }
-.glass.on { border-color: var(--blue); }
-.glass.on::after { height: 78%; }
-@media (hover: hover) { .glass:hover { border-color: var(--blue); } }
+.water-btns { margin-top: 12px; align-items: center; }
 .big-num { font-size: 40px; font-weight: 850; letter-spacing: -.03em; line-height: 1; }
 .big-num small { font-size: 18px; color: var(--muted); font-weight: 700; }
 
@@ -471,7 +466,6 @@ button.wd:active i { transform: scale(.94); }
   .picker .chips, .picker .seg:not(.small) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .picker .chips::-webkit-scrollbar, .picker .seg::-webkit-scrollbar { display: none; }
   .picker .chip, .picker .seg:not(.small) button { flex: none; }
-  .glasses { gap: 6px; } .glass { width: 30px; height: 40px; }
   .setup.soft { flex-direction: row; align-items: center; flex-wrap: wrap; }
   .setup.soft > div:nth-child(2) { flex-basis: calc(100% - 64px); }
   .setup.soft .btn { width: 100%; }
