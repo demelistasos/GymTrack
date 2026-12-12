@@ -1,7 +1,7 @@
 {
   "name": "gymtrack",
   "productName": "GymTrack",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "description": "GymTrack – προπόνηση και διατροφή",
   "main": "main.js",
   "author": "demelistasos",

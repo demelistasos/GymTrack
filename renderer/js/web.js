@@ -46,8 +46,9 @@ function setupNative() {
 // ---------- εφαρμογή Android: ειδοποίηση στο τέλος της ξεκούρασης ----------
 // έρχεται και με κλειδωμένο κινητό ή με άλλη εφαρμογή ανοιχτή
 const REST_ID = 1;
-let restChannelReady = false;
-async function restNotify(endMs) {
+let restChannelReady = false, restBody = '';
+async function restNotify(endMs, body) {
+  if (body) restBody = body; // το «+15″» ξαναστέλνει την ίδια ειδοποίηση πιο αργά
   const ln = isNative() && nativePlugin('LocalNotifications'); if (!ln) return;
   try {
     let p = await ln.checkPermissions();
@@ -55,7 +56,7 @@ async function restNotify(endMs) {
     if (p.display !== 'granted') return;
     if (!restChannelReady) { await ln.createChannel({ id: 'rest', name: 'Τέλος ξεκούρασης', importance: 5, vibration: true, visibility: 1 }); restChannelReady = true; }
     await ln.cancel({ notifications: [{ id: REST_ID }] });
-    await ln.schedule({ notifications: [{ id: REST_ID, channelId: 'rest', title: 'Τέλος ξεκούρασης', body: 'Πάμε για το επόμενο σετ!', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+    await ln.schedule({ notifications: [{ id: REST_ID, channelId: 'rest', title: 'Τέλος ξεκούρασης · πάμε!', body: restBody || 'Πάμε για το επόμενο σετ!', largeBody: restBody || undefined, largeIcon: 'ic_notify_large', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
   } catch { /* χωρίς ειδοποίηση */ }
 }
 async function restNotifyCancel() {

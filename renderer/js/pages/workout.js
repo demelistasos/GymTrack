@@ -369,11 +369,23 @@ function setDone(ei, si) {
   if (s.done) {
     // τα επόμενα σετ παίρνουν τα ίδια κιλά, εκτός αν τα άλλαξες ήδη με το χέρι
     for (const nx of DB.active.ex[ei].sets.slice(si + 1)) if (!nx.done && !nx.edited) nx.kg = s.kg;
-    startRest(DB.program.rest || 90);
+    startRest(DB.program.rest || 90, nextSetText(ei, si));
   }
   save(); render();
 }
-function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; restNotify(restEnd); tick(); }
+// κείμενο για την ειδοποίηση: ποιο σετ ακολουθεί, π.χ. «Επόμενο: Πάγκος · σετ 3/4 · 60 kg × 8»
+function nextSetText(ei, si) {
+  const ex = DB.active.ex;
+  for (let i = ei; i < ex.length; i++) {
+    const e = ex[i], j = e.sets.findIndex((s, k) => !s.done && (i > ei || k > si));
+    if (j < 0) continue;
+    const s = e.sets[j], reps = num(s.reps) || e.target.reps;
+    const load = e.kind === 'weight' && num(s.kg) != null ? `${fmt(num(s.kg), 1)} kg × ${reps}` : `${reps} ${repUnit(e)}`;
+    return `Επόμενο: ${e.name} · σετ ${j + 1}/${e.sets.length} · ${load}`;
+  }
+  return 'Τελείωσαν όλα τα σετ. Πάτα «Τέλος» για να αποθηκευτεί η προπόνηση.';
+}
+function startRest(sec, body) { restTotal = sec; restEnd = Date.now() + sec * 1000; restNotify(restEnd, body); tick(); }
 function stopRest() { restEnd = null; restNotifyCancel(); }
 function tick() {
   const el = $('#elapsed'); if (el && DB.active) el.textContent = mmss((Date.now() - DB.active.start) / 1000);

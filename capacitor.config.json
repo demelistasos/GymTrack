@@ -2,5 +2,8 @@
   "appId": "gr.demelistasos.gymtrack",
   "appName": "GymTrack",
   "webDir": "renderer",
-  "android": { "backgroundColor": "#0C0E11" }
+  "android": { "backgroundColor": "#0C0E11" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_gymtrack", "iconColor": "#C4F24A" }
+  }
 }
