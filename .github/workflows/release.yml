@@ -1,8 +1,14 @@
-name: Build GymTrack (Windows και Mac)
+name: Build GymTrack (Windows, Mac και Android)
 
-# Σε κάθε αλλαγή στο main φτιάχνεται νέα έκδοση (0.1.<αριθμός>).
+# Ο αριθμός έκδοσης είναι αυτός του package.json (ο ίδιος με τα αρχεία στον υπολογιστή).
+# Σε κάθε αλλαγή στο main: αν δεν υπάρχει ακόμα έκδοση v<αριθμός>, φτιάχνεται. Αν υπάρχει ήδη,
+# δεν γίνεται τίποτα — για νέα έκδοση ανέβασε πρώτα τον αριθμό (npm version 0.1.N --no-git-tag-version).
 # Ανεβαίνει ΜΙΑ έκδοση (v0.1.N) με τα αρχεία:
-#   GymTrack-Windows-0.1.N.zip, GymTrack-Mac-0.1.N.zip και SHA256SUMS.txt
+#   GymTrack-Windows-0.1.N.zip, GymTrack-Mac-0.1.N.zip, GymTrack-Android-0.1.N.apk και SHA256SUMS.txt
+#
+# Το APK υπογράφεται με το κλειδί του secret ANDROID_DEBUG_KEYSTORE (base64), το ίδιο με τον
+# υπολογιστή, ώστε το κινητό να δέχεται τις νέες εκδόσεις ως «Ενημέρωση». Χωρίς αυτό, η έκδοση
+# βγαίνει χωρίς APK.
 #
 # Το Mac χτίζεται ταυτόχρονα σε ΔΥΟ διαφορετικά είδη Mac του GitHub (Apple Silicon και Intel),
 # γιατί συχνά τα Apple Silicon δεν είναι διαθέσιμα. Και τα δύο φτιάχνουν το ίδιο «universal» zip,
@@ -31,14 +37,39 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Ο αριθμός έκδοσης: κανονικά 0.1.<αριθμός εκτέλεσης>, ή αυτός που δόθηκε για «μόνο Mac».
-  V: ${{ inputs.mac_for_version || format('0.1.{0}', github.run_number) }}
   # Για «μόνο Mac» χτίζεται ο κώδικας της υπάρχουσας έκδοσης (tag v0.1.N). Αλλιώς ο τρέχων.
   SRC_REF: ${{ inputs.mac_for_version && format('v{0}', inputs.mac_for_version) || github.sha }}
 
 jobs:
+  # Ο αριθμός έκδοσης: από το package.json, ή αυτός που δόθηκε για «μόνο Mac».
+  # Αν η έκδοση υπάρχει ήδη στα Releases, δεν χτίζεται τίποτα.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      v: ${{ steps.v.outputs.v }}
+      new: ${{ steps.v.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+      - id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAC_ONLY: ${{ inputs.mac_for_version }}
+        run: |
+          if [ -n "$MAC_ONLY" ]; then V="$MAC_ONLY"; else V=$(node -p "require('./package.json').version"); fi
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+          if [ -z "$MAC_ONLY" ] && gh release view "v$V" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Η έκδοση $V υπάρχει ήδη. Για νέα έκδοση ανέβασε τον αριθμό στο package.json."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
   # Πρώτα οι δοκιμές. Αν αποτύχει έστω και μία, ΔΕΝ φτιάχνεται νέα έκδοση.
   test:
+    needs: version
+    if: ${{ needs.version.outputs.new == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,10 +90,12 @@ jobs:
         run: node tests/ui.test.js
 
   build-windows:
-    needs: test
+    needs: [version, test]
     if: ${{ !inputs.mac_for_version }}
     runs-on: windows-latest
     timeout-minutes: 30
+    env:
+      V: ${{ needs.version.outputs.v }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -86,7 +119,9 @@ jobs:
           path: dist/GymTrack-Windows-*.zip
 
   build-mac:
-    needs: test
+    needs: [version, test]
+    env:
+      V: ${{ needs.version.outputs.v }}
     strategy:
       fail-fast: false
       matrix:
@@ -119,10 +154,49 @@ jobs:
           if-no-files-found: error
           path: dist/GymTrack-Mac-*.zip
 
+  build-android:
+    needs: [version, test]
+    if: ${{ !inputs.mac_for_version }}
+    runs-on: ubuntu-latest
+    # Αν αποτύχει (ή λείπει το κλειδί), η έκδοση βγαίνει χωρίς APK.
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - name: Κλειδί υπογραφής (ίδιο με τον υπολογιστή)
+        env:
+          KEY: ${{ secrets.ANDROID_DEBUG_KEYSTORE }}
+        run: |
+          [ -n "$KEY" ] || { echo "::warning::Λείπει το secret ANDROID_DEBUG_KEYSTORE· η έκδοση βγαίνει χωρίς APK."; exit 1; }
+          mkdir -p ~/.android && echo "$KEY" | base64 -d > ~/.android/debug.keystore
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SRC_REF }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Εγκατάσταση
+        run: npm install
+      - name: Build
+        run: |
+          npx cap sync android
+          (cd android && bash ./gradlew assembleDebug --no-daemon)
+          mkdir -p dist && cp android/app/build/outputs/apk/debug/app-debug.apk "dist/GymTrack-Android-${{ needs.version.outputs.v }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-android
+          if-no-files-found: error
+          path: dist/GymTrack-Android-*.apk
+
   release:
-    needs: [test, build-windows, build-mac]
+    needs: [version, test, build-windows, build-mac, build-android]
     if: ${{ always() && !inputs.mac_for_version && needs.test.result == 'success' && needs.build-windows.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.version.outputs.v }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -141,7 +215,10 @@ jobs:
           # Το Mac μπαίνει μόνο αν χτίστηκε (αρκεί ένα από τα δύο, είναι ίδια universal zip).
           MAC=$(ls in/dist-mac-*/"$M" 2>/dev/null | head -n 1 || true)
           if [ -n "$MAC" ]; then cp "$MAC" out/; echo "Mac από: $MAC"; else echo "::warning::Δεν χτίστηκε Mac. Τρέξτε ξανά με mac_for_version=$V"; fi
-          FILES=$(cd out && ls GymTrack-*-"$V".zip)
+          # Το Android μπαίνει μόνο αν χτίστηκε.
+          A="GymTrack-Android-$V.apk"
+          if [ -f "in/dist-android/$A" ]; then cp "in/dist-android/$A" out/; else echo "::warning::Δεν χτίστηκε Android."; fi
+          FILES=$(cd out && ls GymTrack-*-"$V".zip GymTrack-*-"$V".apk 2>/dev/null)
           # «αποτύπωμα» κάθε zip, για να ελέγχει η εφαρμογή ότι κατέβηκε σωστά
           (cd out && sha256sum $FILES > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create "v$V" $(for f in $FILES; do echo "out/$f"; done) "out/SHA256SUMS.txt" \
@@ -149,13 +226,15 @@ jobs:
             --title "GymTrack $V" \
             --target "${{ github.sha }}" \
             --latest \
-            --notes "Windows: κατέβασε το GymTrack-Windows-$V.zip, αποσυμπίεσέ το και άνοιξε το GymTrack.exe (οδηγίες στο «ΔΙΑΒΑΣΕ ΜΕ.txt»). Mac: κατέβασε το GymTrack-Mac-$V.zip και βάλε το GymTrack στις Εφαρμογές. Τα δεδομένα σου δεν χάνονται."
+            --notes "Windows: κατέβασε το GymTrack-Windows-$V.zip, αποσυμπίεσέ το και άνοιξε το GymTrack.exe (οδηγίες στο «ΔΙΑΒΑΣΕ ΜΕ.txt»). Mac: κατέβασε το GymTrack-Mac-$V.zip και βάλε το GymTrack στις Εφαρμογές. Android: άνοιξε το GymTrack-Android-$V.apk στο κινητό και πάτα «Ενημέρωση». Τα δεδομένα σου δεν χάνονται."
 
   # Μόνο με «Run workflow» + mac_for_version: προσθέτει το Mac zip σε υπάρχουσα έκδοση.
   attach-mac:
-    needs: [test, build-mac]
+    needs: [version, test, build-mac]
     if: ${{ always() && inputs.mac_for_version && needs.test.result == 'success' }}
     runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.version.outputs.v }}
     steps:
       - uses: actions/download-artifact@v4
         with:

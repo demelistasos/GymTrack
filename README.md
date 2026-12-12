@@ -54,13 +54,15 @@
 ## Για προγραμματιστές
 
 Κάθε αλλαγή στο `main` φτιάχνει αυτόματα (GitHub Actions), αφού περάσουν οι δοκιμές:
-- μία έκδοση `v0.1.N` με zip για Windows και Mac (`release.yml`),
+- μία έκδοση `v0.1.N` με zip για Windows και Mac και APK για Android (`release.yml`). Ο αριθμός `N` είναι αυτός του `package.json`· αν η έκδοση υπάρχει ήδη, δεν φτιάχνεται νέα. Για νέα έκδοση: `npm version 0.1.N --no-git-tag-version`. Το APK θέλει το secret `ANDROID_DEBUG_KEYSTORE` (base64 του `%USERPROFILE%\.android\debug.keystore`), για να υπογράφεται με το ίδιο κλειδί με τον υπολογιστή,
 - την έκδοση για κινητό στο GitHub Pages, από το branch `gh-pages` (`web.yml`).
 
 ```
 npm install
 npm start        # τρέχει την εφαρμογή
 npm run dist     # φτιάχνει το zip τοπικά (dist/)
+npm run windows  # zip για Windows → ../Εκδόσεις/Windows/GymTrack-Windows-<έκδοση>.zip
+npm run android  # APK για Android → ../Εκδόσεις/Android/GymTrack-Android-<έκδοση>.apk (θέλει Android Studio)
 npm test         # δοκιμές (χρειάζεται playwright)
 ```
 
