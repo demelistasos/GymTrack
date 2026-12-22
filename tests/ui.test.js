@@ -24,6 +24,17 @@ const wait = (page, ms = 40) => page.waitForTimeout(ms);
 async function overflow(page) { return page.evaluate(() => { const m = document.querySelector('.main'); return m.scrollWidth - m.clientWidth; }); }
 async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png'), fullPage: false }); }
 
+
+// προσομοίωση πληκτρολογίου iPhone: το ορατό κομμάτι της οθόνης μικραίνει στα `vis` pixels
+async function keyboardCheck(page, sel, vis, tag, what) {
+  await page.evaluate(v => { window.__vv = { height: v, width: innerWidth, offsetTop: 0, addEventListener() {} }; Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => window.__vv }); }, vis);
+  await page.locator(sel).focus(); await page.evaluate(() => kbUpdate()); await wait(page, 120); await page.evaluate(() => kbUpdate()); await wait(page, 120);
+  const r = await page.evaluate(sel => { const e = document.querySelector(sel).getBoundingClientRect(); return { top: e.top, bottom: e.bottom, open: document.documentElement.classList.contains('kb-open'), nav: getComputedStyle(document.querySelector('.side')).display }; }, sel);
+  check(r.open && r.nav === 'none', `${tag}: με ανοιχτό πληκτρολόγιο κρύβεται το κάτω μενού (${what})`);
+  check(r.top >= 0 && r.bottom <= vis, `${tag}: το πεδίο φαίνεται πάνω από το πληκτρολόγιο (${what}: ${Math.round(r.top)}–${Math.round(r.bottom)} / ${vis})`);
+  await page.evaluate(() => { document.activeElement.blur(); window.__vv.height = innerHeight; kbUpdate(); });
+  check(!(await page.evaluate(() => document.documentElement.classList.contains('kb-open'))), `${tag}: κλείνει σωστά το πληκτρολόγιο (${what})`);
+}
 (async () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
@@ -104,6 +115,7 @@ async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.
     check(await overflow(page) <= 2, `${tag}: η προπόνηση χωράει στο πλάτος`);
     await shot(page, `${s}-2-session`);
     await page.click('[data-action="rest-skip"]'); await wait(page);
+    if (w === 390) await keyboardCheck(page, '.set-card:last-of-type input[data-set="reps"][data-si="2"]', 470, tag, 'προπόνηση');
     await page.click('[data-action="set-add"] >> nth=1'); await wait(page);
     check(await page.evaluate(() => DB.active.ex[1].sets.length === 4), `${tag}: προσθέτει σετ`);
     await page.click('[data-action="session-add-ex"]'); await wait(page);
@@ -125,6 +137,7 @@ async function shot(page, name) { if (SHOTS) await page.screenshot({ path: path.
     await page.locator('#modal input[data-sset="kg"]').nth(0).fill('42,5');
     await page.locator('#modal input[data-sset="reps"]').nth(3).fill('8');
     await page.fill('#modal [data-field="s-mins"]', '65');
+    if (w === 390) { await page.evaluate(() => document.querySelector('#modal .sheet-body').scrollTop = 0); await keyboardCheck(page, '#modal .sedit-ex:last-child input[data-sset="reps"][data-si="0"]', 470, tag, 'αλλαγή προπόνησης'); }
     await page.fill('#modal [data-field="s-name"]', 'Πόδια');
     await page.click('#modal [data-action="s-set-add"] >> nth=1'); await wait(page);
     await page.click('#modal [data-action="s-ex-remove"] >> nth=0'); await wait(page);

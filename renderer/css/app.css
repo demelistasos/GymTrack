@@ -414,6 +414,13 @@ button.wd:active i { transform: scale(.94); }
 .hero .btn.lg { margin-top: 4px; }
 
 
+/* πληκτρολόγιο ανοιχτό (iPhone): η εφαρμογή χωράει πάνω από το πληκτρολόγιο */
+html.kb-open .app { height: var(--vvh, 100dvh); }
+html.kb-open .side, html.kb-open .rest, html.kb-open .update-banner { display: none; }
+html.kb-open .modal { bottom: auto; height: var(--vvh, 100dvh); }
+html.kb-open .sheet, html.kb-open .sheet.wide { max-height: calc(var(--vvh, 100dvh) - 12px); }
+html.kb-open .sheet-body { padding-bottom: 20px; }
+
 /* ---------- 5. μικρές οθόνες ---------- */
 
 @media (max-width: 1100px) {

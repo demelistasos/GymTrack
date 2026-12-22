@@ -30,8 +30,38 @@ function measureNav() {
 }
 window.addEventListener('resize', measureNav);
 // η ίδια η σελίδα δεν κυλάει ποτέ (κυλάει μόνο το περιεχόμενο), αλλιώς στο iPhone «ανεβαίνει» το μενού
-window.addEventListener('scroll', () => { if (typeof isStandalone === 'function' && isStandalone() && (scrollY || scrollX)) scrollTo(0, 0); }, { passive: true });
+window.addEventListener('scroll', () => { if (((typeof isStandalone === 'function' && isStandalone()) || document.documentElement.classList.contains('kb-open')) && (scrollY || scrollX)) scrollTo(0, 0); }, { passive: true });
 window.addEventListener('orientationchange', () => setTimeout(measureNav, 300));
+
+// ---------- πληκτρολόγιο στο iPhone ----------
+// Όταν ανοίγει το πληκτρολόγιο, η εφαρμογή μικραίνει στο κομμάτι της οθόνης που φαίνεται
+// (πάνω από το πληκτρολόγιο), κρύβεται το κάτω μενού, και το πεδίο που γράφεις ανεβαίνει ώστε να φαίνεται.
+const TYPING = 'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="date"]):not([type="file"]), textarea';
+function typingEl() { const a = document.activeElement; return a && a.matches && a.matches(TYPING) ? a : null; }
+function kbUpdate() {
+  const vv = window.visualViewport, root = document.documentElement; if (!vv) return;
+  const kb = Math.max(0, Math.round(innerHeight - vv.height));
+  const open = kb > 120 && !!typingEl();
+  root.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+  root.classList.toggle('kb-open', open);
+  if (open) { if (scrollY || scrollX) scrollTo(0, 0); revealFocused(); }
+}
+// κυλάει μόνο όσο χρειάζεται, ώστε να φαίνεται το πεδίο και λίγο από κάτω του
+function revealFocused() {
+  const el = typingEl(); if (!el) return;
+  const vv = window.visualViewport, box = el.closest('.sheet-body') || el.closest('.main'); if (!box) return;
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  const top = Math.max(b.top, 0) + 12, bottom = Math.min(b.bottom, vv ? vv.height : innerHeight) - 24;
+  // χωρίς «ομαλή» κύλιση, ώστε διαδοχικές μετρήσεις να μην πέφτουν πάνω σε μισή κίνηση
+  if (r.bottom > bottom) box.scrollTo({ top: box.scrollTop + r.bottom - bottom, behavior: 'instant' });
+  else if (r.top < top) box.scrollTo({ top: box.scrollTop - (top - r.top), behavior: 'instant' });
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener('resize', kbUpdate);
+  visualViewport.addEventListener('scroll', () => { if (document.documentElement.classList.contains('kb-open')) kbUpdate(); });
+}
+document.addEventListener('focusin', () => { if (typingEl()) { setTimeout(kbUpdate, 60); setTimeout(kbUpdate, 350); } });
+document.addEventListener('focusout', () => setTimeout(kbUpdate, 120));
 function render() {
   if (!DB) return;
   keepAwake();
