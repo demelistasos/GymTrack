@@ -134,6 +134,13 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     check(await page.$eval('#modal', m => /ρεκόρ/i.test(m.innerText)), `${tag}: δείχνει νέο ρεκόρ`);
     await shot(page, `${s}-3-finish`);
     await page.click('#modal [data-action="modal-close"] >> nth=-1'); await wait(page);
+    // --- πρόοδος: στη «Δύναμη» μόνο ασκήσεις με γράφημα ---
+    await page.click('#nav button[data-page="progress"]'); await wait(page);
+    const opts = await page.$$eval('select[data-field="prog-ex"] option', o => o.map(x => x.value));
+    check(opts.length > 0 && await page.evaluate(ids => ids.every(id => new Set(DB.sessions.filter(s => s.ex.some(e => e.id === id && doneSets(e).some(st => num(st.kg) > 0))).map(s => s.date)).size >= 2), opts), `${tag}: η «Δύναμη» δείχνει μόνο ασκήσεις με γράφημα`);
+    check(!opts.includes('bench') && !opts.includes('warmup'), `${tag}: χωρίς ασκήσεις που δεν έχεις κάνει ή χωρίς κιλά`);
+    check(await page.$('.card .chart-empty') === null || await page.$$eval('.card', cs => !cs.some(c => c.textContent.includes('Δύναμη') && c.querySelector('.chart-empty'))), `${tag}: η «Δύναμη» έχει γράφημα`);
+    await page.click('#nav button[data-page="workout"]'); await wait(page);
     // --- ιστορικό: άνοιγμα και αλλαγή παλιάς προπόνησης ---
     await page.click('.tabs .tab[data-k="history"]'); await wait(page);
     const n0 = await page.evaluate(() => DB.sessions.length);

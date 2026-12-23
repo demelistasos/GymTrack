@@ -7,15 +7,20 @@ function pageProgress() {
   const body = [...DB.body].sort((a, b) => a.date.localeCompare(b.date));
   const wts = body.filter(b => b.weight).map(b => ({ x: b.date, y: b.weight }));
   const waist = body.filter(b => b.waist).map(b => ({ x: b.date, y: b.waist }));
-  // ασκήσεις με κιλά που υπάρχουν σε προπονήσεις ή έχουν γίνει
-  const ids = new Set([...DB.workouts.flatMap(w => w.items.map(i => i.id)), ...DB.sessions.flatMap(s => s.ex.filter(e => doneSets(e).length).map(e => e.id))]);
-  const weighted = [...ids].map(id => exById(id)).filter(e => e && e.kind === 'weight');
-  if (!progEx || !weighted.find(e => e.id === progEx)) progEx = weighted[0] ? weighted[0].id : null;
-  const strength = [];
-  for (const s of [...DB.sessions].sort((a, b) => a.date.localeCompare(b.date))) {
-    const e = s.ex.find(x => x.id === progEx); if (!e) continue;
-    const mx = Math.max(0, ...doneSets(e).map(st => num(st.kg) || 0)); if (mx) strength.push({ x: s.date, y: mx });
+  // Δύναμη: στη λίστα μόνο ασκήσεις με κιλά που έχουν γράφημα, δηλαδή τις έχεις κάνει με κιλά
+  // σε τουλάχιστον 2 διαφορετικές μέρες. Πρώτη αυτή που έκανες πιο πρόσφατα.
+  const byEx = new Map();   // id → Map(ημέρα → μέγιστα κιλά)
+  for (const s of DB.sessions) for (const e of s.ex) {
+    const def = exById(e.id); if (!def || def.kind !== 'weight') continue;
+    const mx = Math.max(0, ...doneSets(e).map(st => num(st.kg) || 0)); if (!mx) continue;
+    if (!byEx.has(e.id)) byEx.set(e.id, new Map());
+    const m = byEx.get(e.id); m.set(s.date, Math.max(m.get(s.date) || 0, mx));
   }
+  const weighted = [...byEx].filter(([, m]) => m.size >= 2)
+    .map(([id, m]) => ({ ...exById(id), n: m.size, lastDate: [...m.keys()].sort().pop() }))
+    .sort((a, b) => b.lastDate.localeCompare(a.lastDate) || a.name.localeCompare(b.name, 'el'));
+  if (!progEx || !weighted.find(e => e.id === progEx)) progEx = weighted[0] ? weighted[0].id : null;
+  const strength = progEx ? [...byEx.get(progEx)].sort((a, b) => a[0].localeCompare(b[0])).map(([x, y]) => ({ x, y })) : [];
   const weeks = [7, 6, 5, 4, 3, 2, 1, 0].map(n => addDays(weekStart(today()), -7 * n));
   const delta = (arr, u) => arr.length >= 2 ? (() => { const d = arr[arr.length - 1].y - arr[0].y; return `<span class="delta ${d < 0 ? 'down' : d > 0 ? 'up' : ''}">${d > 0 ? '+' : ''}${fmt(d, 1)} ${u}</span>`; })() : '';
   return `<header class="page-head"><div><p class="eyebrow">Πρόοδος</p><h1>Πώς πας</h1></div>
@@ -25,8 +30,9 @@ function pageProgress() {
       <div class="card"><div class="card-head"><h3>Μέση</h3>${delta(waist, 'cm')}</div>${lineChart(waist, { unit: 'cm', color: 'var(--protein)' })}
         <p class="muted small">Η μεζούρα δείχνει την κοιλιά καλύτερα από τη ζυγαριά.</p></div>
       <div class="card"><div class="card-head"><h3>Δύναμη</h3>
-        <select data-field="prog-ex" aria-label="Άσκηση">${weighted.map(e => `<option value="${e.id}" ${e.id === progEx ? 'selected' : ''}>${esc(e.name.split(' (')[0])}</option>`).join('')}</select></div>
-        ${lineChart(strength, { unit: 'kg', color: 'var(--kcal)' })}<p class="muted small">Τα περισσότερα κιλά που σήκωσες σε κάθε προπόνηση.</p></div>
+        ${weighted.length ? `<select data-field="prog-ex" aria-label="Άσκηση">${weighted.map(e => `<option value="${e.id}" ${e.id === progEx ? 'selected' : ''}>${esc(e.name.split(' (')[0])} (${e.n})</option>`).join('')}</select>` : ''}</div>
+        ${weighted.length ? `${lineChart(strength, { unit: 'kg', color: 'var(--kcal)' })}<p class="muted small">Τα περισσότερα κιλά που σήκωσες σε κάθε προπόνηση. Στη λίστα είναι μόνο οι ασκήσεις που έχεις κάνει με κιλά τουλάχιστον 2 φορές (σε παρένθεση πόσες).</p>`
+          : `<div class="chart-empty">Θα δεις γράφημα μόλις κάνεις μια άσκηση με κιλά τουλάχιστον 2 φορές.</div>`}</div>
       <div class="card"><div class="card-head"><h3>Συνέπεια</h3><span class="muted small">προπονήσεις / εβδομάδα</span></div>
         ${barChart(weeks.map(w => ({ v: weekSessions(w).length, label: shortDate(w), title: `Εβδομάδα από ${shortDate(w)}` })), { goal: weekGoal() })}
         <p class="muted small">Στόχος: ${weekGoal()} τη βδομάδα. Η συνέπεια μετράει περισσότερο από όλα.</p></div>
