@@ -305,15 +305,13 @@ function saveSessionEdit() {
 
 // ---------- προπόνηση σε εξέλιξη ----------
 function sessionEx(it) {
-  // σετ-σετ: τα κιλά από την πρόταση (+2,5 σε όσα σετ βγήκαν), οι επαναλήψεις από αυτό που έκανες
-  // την προηγούμενη φορά σε κάθε σετ (αλλιώς ο στόχος του προγράμματος)
-  const e = itemDef(it), sg = suggestion(e), last = lastFor(e.id);
+  // κάθε σετ: τα κιλά από την πρόταση (όλα +2,5 ή όλα ίδια), οι επαναλήψεις = ο στόχος σου
+  const e = itemDef(it), sg = suggestion(e);
   const pick = (arr, i) => arr && arr.length ? arr[Math.min(i, arr.length - 1)] : null;
   return { id: e.id, name: e.name, kind: e.kind, target: { sets: e.sets, reps: e.reps },
     sets: Array.from({ length: e.sets }, (_, i) => {
       const kg = e.kind === 'weight' && sg ? pick(sg.kgs, i) : '';
-      const ls = last && pick(last.sets, i), reps = ls && num(ls.reps) > 0 ? num(ls.reps) : e.reps;
-      return { kg: kg ?? '', plan: kg ?? '', reps, done: false };
+      return { kg: kg ?? '', plan: kg ?? '', reps: e.reps, done: false };
     }) };
 }
 function startWorkout(id) {
@@ -349,10 +347,10 @@ function activeSession() {
       const w = e.kind === 'weight';
       return `<div class="card set-card ${complete ? 'complete' : ''}">
         <div class="card-head"><div><h3>${esc(e.name)}</h3>
-          <p class="muted small">Στόχος ${e.target.sets} × ${e.target.reps} ${repUnit(e)}${last ? ` · προηγούμενη: ${esc(last.sets.map(s => w ? `${fmt(num(s.kg), 1)}×${s.reps}` : s.reps).join(', '))}` : ''}</p></div>
+          <p class="muted small"><button type="button" class="link-btn" data-action="target-edit" data-ei="${ei}" aria-label="Άλλαξε τον στόχο">Στόχος ${e.target.sets} × ${e.target.reps} ${repUnit(e)} ${icon('edit')}</button>${last ? ` · προηγούμενη: ${esc(last.sets.map(s => w ? `${fmt(num(s.kg), 1)}×${s.reps}` : s.reps).join(', '))}` : ''}</p></div>
           ${complete ? `<span class="pill ok">${icon('check')}</span>` : `<button class="icon-btn sm" data-action="tip-toggle" data-id="${esc(e.id)}" aria-label="Πώς γίνεται">${icon('info')}</button>`}</div>
         ${openTips.has(e.id) && exById(e.id) && exById(e.id).tip ? `<p class="tip">${esc(exById(e.id).tip)}</p>` : ''}
-        ${sg && sg.up ? `<p class="hint up">${icon('up')} ${esc(sg.text)}</p>` : ''}
+        ${sg ? `<p class="hint ${sg.up ? 'up' : ''}">${icon(sg.up ? 'up' : 'info')} <span>${esc(sg.text)}<br><span class="muted">${esc(sg.total)}</span></span></p>` : ''}
         <div class="sets">
           <div class="set-row head ${w ? 'w' : ''}"><span>Σετ</span>${w ? '<span>kg</span>' : ''}<span>${repUnit(e)}</span><span></span></div>
           ${e.sets.map((s, si) => `<div class="set-row ${w ? 'w' : ''} ${s.done ? 'done' : ''}">
@@ -379,6 +377,26 @@ function setDone(ei, si) {
     startRest(DB.program.rest || 90);
   }
   save(); render();
+}
+// ---------- στόχος επαναλήψεων (από την ώρα της προπόνησης) ----------
+// Αλλάζει για τη σημερινή προπόνηση ΚΑΙ για το πρόγραμμα, ώστε να μείνει και τις επόμενες φορές.
+let targetEi = null;
+function openTarget(ei) {
+  targetEi = ei; const e = DB.active.ex[ei];
+  openModal('Στόχος επαναλήψεων', `
+    <p class="muted">${esc(e.name)}: πόσες επαναλήψεις θέλεις σε κάθε σετ. Αν τις βγάλεις σε όλα τα σετ, την επόμενη φορά ανεβαίνει +2,5 kg.</p>
+    <div class="chips">${[5, 6, 8, 10, 12, 15].map(v => `<button class="chip ${e.target.reps === v ? 'on' : ''}" data-action="target-set" data-v="${v}">${v}</button>`).join('')}</div>
+    <div class="form"><label>Άλλο<input data-field="target-reps" inputmode="numeric" value="${e.target.reps}"></label></div>
+    <div class="row gap end"><button class="btn ghost" data-action="modal-close">Άκυρο</button><button class="btn primary" data-action="target-save">Αποθήκευση</button></div>`);
+}
+function saveTarget(v) {
+  const e = DB.active && DB.active.ex[targetEi]; v = Math.round(num(v) || 0);
+  if (!e || v < 1 || v > 100) { toast('Γράψε από 1 μέχρι 100.', 'bad'); return; }
+  const old = e.target.reps; e.target.reps = v;
+  e.sets.forEach(s => { if (!s.done && num(s.reps) === old) s.reps = v; });
+  const w = DB.active.wid && workoutById(DB.active.wid), it = w && w.items.find(x => x.id === e.id);
+  if (it) it.reps = v;
+  save(); closeModal(); render(); toast(`${icon('check')} Στόχος ${e.target.sets} × ${v}${it ? ` και στο «${esc(w.name)}»` : ''}`);
 }
 function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; tick(); }
 function tick() {

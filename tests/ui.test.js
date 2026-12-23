@@ -107,7 +107,11 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     await page.click('.plan-card >> nth=0 >> [data-action="workout-start"]'); await wait(page, 80);
     check(await page.$('#elapsed') !== null, `${tag}: ξεκίνησε η προπόνηση`);
     check(await page.$('.hint.up') !== null, `${tag}: προτείνει ανέβασμα βάρους`);
-    check(await page.evaluate(() => { const e = DB.active.ex[1], l = lastFor(e.id); return e.sets.every((st, i) => st.kg === round(num(l.sets[i].kg) + 2.5, 1) && st.reps === num(l.sets[i].reps)); }), `${tag}: κάθε σετ ξεκινάει +2,5 kg και με τις επαναλήψεις της προηγούμενης`);
+    check(await page.evaluate(() => { const e = DB.active.ex[1], l = lastFor(e.id); return e.sets.every((st, i) => st.kg === round(num(l.sets[i].kg) + 2.5, 1) && st.reps === e.target.reps); }), `${tag}: όλα τα σετ ξεκινάνε +2,5 kg, με τον στόχο επαναλήψεων`);
+    await page.click('[data-action="target-edit"][data-ei="1"]'); await wait(page);
+    await page.click('#modal [data-action="target-set"][data-v="8"]'); await wait(page);
+    check(await page.evaluate(() => { const e = DB.active.ex[1], w = workoutById(DB.active.wid); return e.target.reps === 8 && e.sets.every(s => s.reps === 8) && w.items.find(i => i.id === e.id).reps === 8; }), `${tag}: ο στόχος γίνεται 8 στην προπόνηση και στο πρόγραμμα`);
+    await page.evaluate(() => { const e = DB.active.ex[1], w = workoutById(DB.active.wid); e.target.reps = 10; e.sets.forEach(s => s.reps = 10); w.items.find(i => i.id === e.id).reps = 10; render(); });
     check(await page.$eval('.hint.up', e => e.textContent.includes('+2,5 kg')), `${tag}: η πρόταση λέει +2,5 kg`);
     const kg = page.locator('input[data-set="kg"]').first();
     await kg.fill('60,5'); await wait(page);

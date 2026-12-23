@@ -55,16 +55,18 @@ function loadCore() {
     for (const t of C.TEMPLATES) for (const id of t.items) assert.ok(C.EXERCISES.some(e => e.id === id), t.id + ': ' + id);
     for (const id of ['warmup', 'squat', 'chest', 'row', 'shoulder', 'pulldown', 'plank']) assert.ok(C.EXERCISES.some(e => e.id === id), 'παλιό id ' + id);
   });
-  await t('πρόταση βάρους: +2,5 kg σετ-σετ, μόνο στα σετ που βγήκαν', () => {
+  await t('πρόταση βάρους: όλη η άσκηση μαζί, +2,5 kg μόνο αν βγήκαν όλα τα σετ', () => {
     const d = C.freshData(); C.setDB(d);
-    const ex = C.itemDef({ id: 'squat', sets: 3, reps: 10 });
+    const ex = C.itemDef({ id: 'squat', sets: 3, reps: 8 });
     let n = 0;
-    const add = (kgs, reps = [10, 10, 10]) => { n++; d.sessions.push({ id: 's' + n, date: '2026-02-0' + n, start: n, end: n + 0.5, ex: [{ id: 'squat', kind: 'weight', sets: kgs.map((kg, i) => ({ kg, reps: reps[i], done: true })) }] }); };
-    add([30, 30, 30]); assert.deepStrictEqual(C.suggestion(ex).kgs, [32.5, 32.5, 32.5]); assert.ok(C.suggestion(ex).all);
-    add([20, 25, 30]); assert.deepStrictEqual(C.suggestion(ex).kgs, [22.5, 27.5, 32.5]);
-    add([20, 25, 30], [10, 10, 7]); assert.deepStrictEqual(C.suggestion(ex).kgs, [22.5, 27.5, 30]); assert.ok(C.suggestion(ex).up && !C.suggestion(ex).all);
-    add([20, 20, 20], [8, 7, 6]); assert.deepStrictEqual(C.suggestion(ex).kgs, [20, 20, 20]); assert.strictEqual(C.suggestion(ex).up, false);
-    add(['22,5', '27,5'], [10, 10]); assert.deepStrictEqual(C.suggestion(ex).kgs, [25, 30]); assert.ok(!C.suggestion(ex).all);
+    const add = (kgs, reps = [8, 8, 8]) => { n++; d.sessions.push({ id: 's' + n, date: '2026-02-0' + n, start: n, end: n + 0.5, ex: [{ id: 'squat', kind: 'weight', sets: kgs.map((kg, i) => ({ kg, reps: reps[i], done: true })) }] }); };
+    add([20, 22.5, 25]); assert.deepStrictEqual(C.suggestion(ex).kgs, [22.5, 25, 27.5]); assert.ok(C.suggestion(ex).up);
+    add([22.5, 25, 27.5], [8, 6, 5]); assert.deepStrictEqual(C.suggestion(ex).kgs, [22.5, 25, 27.5]); assert.strictEqual(C.suggestion(ex).up, false);
+    assert.ok(/8, 6, 5 από 8/.test(C.suggestion(ex).text), C.suggestion(ex).text);
+    add([22.5, 25, 27.5], [9, 8, 10]); assert.deepStrictEqual(C.suggestion(ex).kgs, [25, 27.5, 30]);
+    add([25, 27.5], [8, 8]); assert.strictEqual(C.suggestion(ex).up, false, 'λιγότερα σετ από τον στόχο: δεν ανεβαίνει');
+    assert.ok(/Σύνολο την προηγούμενη: 16 επαναλήψεις/.test(C.suggestion(ex).total), C.suggestion(ex).total);
+    assert.strictEqual(C.suggestion(C.itemDef({ id: 'squat', sets: 2, reps: 10 })).up, false, 'στόχος 10: 8 δεν φτάνει');
   });
   await t('σύνολα ημέρας με μερίδες', () => {
     const d = C.freshData(); C.setDB(d);
