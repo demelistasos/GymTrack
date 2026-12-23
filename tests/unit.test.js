@@ -48,8 +48,10 @@ function loadCore() {
     assert.strictEqual(JSON.stringify(n.workouts[0].items), JSON.stringify([{ id: 'squat', sets: 4, reps: 8 }, { id: 'xmine', sets: 3, reps: 12 }]));
     assert.strictEqual(n.customExercises[0].name, 'Δική μου'); assert.strictEqual(n.program.rest, 120);
   });
-  await t('50 ασκήσεις χωρίς διπλές, έτοιμες προπονήσεις με υπαρκτές ασκήσεις', () => {
-    assert.strictEqual(C.EXERCISES.length, 50); assert.strictEqual(new Set(C.EXERCISES.map(e => e.id)).size, 50);
+  await t('100 ασκήσεις χωρίς διπλές, έτοιμες προπονήσεις με υπαρκτές ασκήσεις', () => {
+    assert.strictEqual(C.EXERCISES.length, 100); assert.strictEqual(new Set(C.EXERCISES.map(e => e.id)).size, 100);
+    assert.strictEqual(new Set(C.EXERCISES.map(e => e.name.toLowerCase())).size, 100);
+    for (const e of C.EXERCISES) assert.ok(e.tip && e.group && ['weight', 'reps', 'time', 'cardio'].includes(e.kind) && e.sets > 0 && e.reps > 0, e.id);
     for (const t of C.TEMPLATES) for (const id of t.items) assert.ok(C.EXERCISES.some(e => e.id === id), t.id + ': ' + id);
     for (const id of ['warmup', 'squat', 'chest', 'row', 'shoulder', 'pulldown', 'plank']) assert.ok(C.EXERCISES.some(e => e.id === id), 'παλιό id ' + id);
   });
@@ -57,9 +59,19 @@ function loadCore() {
     const d = C.freshData(); C.setDB(d);
     const ex = C.itemDef({ id: 'squat', sets: 3, reps: 10 });
     d.sessions.push({ id: 'a', date: '2026-01-01', start: 1, end: 2, ex: [{ id: 'squat', kind: 'weight', sets: [1, 2, 3].map(() => ({ kg: 30, reps: 10, done: true })) }] });
-    assert.strictEqual(C.suggestion(ex).up, true); assert.strictEqual(C.suggestion(ex).kg, 32.5);
-    d.sessions.push({ id: 'b', date: '2026-01-03', start: 3, end: 4, ex: [{ id: 'squat', kind: 'weight', sets: [{ kg: 32.5, reps: 10, done: true }, { kg: 32.5, reps: 8, done: true }, { kg: 32.5, reps: 7, done: true }] }] });
-    assert.strictEqual(C.suggestion(ex).up, false); assert.strictEqual(C.suggestion(ex).kg, 32.5);
+    assert.strictEqual(C.suggestion(ex).up, true); assert.strictEqual(C.suggestion(ex).kg, 31.5);
+    d.sessions.push({ id: 'b', date: '2026-01-03', start: 3, end: 4, ex: [{ id: 'squat', kind: 'weight', sets: [{ kg: 31.5, reps: 10, done: true }, { kg: 31.5, reps: 8, done: true }, { kg: 31.5, reps: 7, done: true }] }] });
+    assert.strictEqual(C.suggestion(ex).up, false); assert.strictEqual(C.suggestion(ex).kg, 31.5);
+  });
+  await t('πρόταση βάρους: μικρά βήματα, από το βάρος όλων των σετ (όχι το πιο βαρύ)', () => {
+    const d = C.freshData(); C.setDB(d);
+    const ex = C.itemDef({ id: 'squat', sets: 3, reps: 10 });
+    const add = (id, kgs, reps = [10, 10, 10]) => d.sessions.push({ id, date: '2026-02-0' + id, start: +id, end: +id + 0.5, ex: [{ id: 'squat', kind: 'weight', sets: kgs.map((kg, i) => ({ kg, reps: reps[i], done: true })) }] });
+    add('1', [20, 20, 20]); assert.strictEqual(C.suggestion(ex).kg, 21);
+    add('2', [20, 20, 30]); assert.strictEqual(C.suggestion(ex).kg, 21);
+    add('3', [10, 10, 10]); assert.strictEqual(C.suggestion(ex).kg, 11);
+    add('4', [60, 60, 60]); assert.strictEqual(C.suggestion(ex).kg, 62.5);
+    add('5', [20, 20, 25], [10, 9, 6]); assert.strictEqual(C.suggestion(ex).up, false); assert.strictEqual(C.suggestion(ex).kg, 20);
   });
   await t('σύνολα ημέρας με μερίδες', () => {
     const d = C.freshData(); C.setDB(d);

@@ -74,11 +74,11 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     await page.click('#nav button[data-page="workout"]'); await wait(page);
     await page.click('.tabs .tab[data-k="plans"]'); await wait(page);
     check(await page.$$eval('.plan-card', e => e.length) === 1, `${tag}: υπάρχει η προπόνηση «Όλο το σώμα»`);
-    // βιβλιοθήκη: 50 ασκήσεις, αναζήτηση, οδηγίες
+    // βιβλιοθήκη: 100 ασκήσεις, αναζήτηση, οδηγίες
     await page.click('.tabs .tab[data-k="library"]'); await wait(page);
-    check(await page.$$eval('.lib-row', e => e.length) === 50, `${tag}: η βιβλιοθήκη έχει 50 ασκήσεις`);
+    check(await page.$$eval('.lib-row', e => e.length) === 100, `${tag}: η βιβλιοθήκη έχει 100 ασκήσεις`);
     await page.fill('[data-field="lib-q"]', 'δικέφαλα'); await wait(page);
-    check(await page.$$eval('.lib-row', e => e.length) === 3, `${tag}: η αναζήτηση βρίσκει τα δικέφαλα`);
+    check(await page.$$eval('.lib-row', e => e.length) === 6, `${tag}: η αναζήτηση βρίσκει τα δικέφαλα`);
     await page.click('[data-action="tip-toggle"] >> nth=0'); await wait(page);
     check(await page.$('.tip') !== null, `${tag}: δείχνει πώς γίνεται η άσκηση`);
     check(await overflow(page) <= 2, `${tag}: η βιβλιοθήκη χωράει στο πλάτος`);

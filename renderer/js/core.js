@@ -33,7 +33,7 @@ function freshData() {
     profile: { name: '', sex: 'm', age: 25, height: null, activity: 1.55, goal: 'cut', manual: null },
     program: { rest: 90 },
     workouts: [workoutFromTemplate('full', [1, 3, 5])],   // οι προπονήσεις μου (τίτλος, μέρες, ασκήσεις)
-    customExercises: [],   // δικές μου ασκήσεις, εκτός από τις 50 έτοιμες
+    customExercises: [],   // δικές μου ασκήσεις, εκτός από τις 100 έτοιμες
     sessions: [],          // ολοκληρωμένες προπονήσεις
     active: null,          // προπόνηση σε εξέλιξη
     food: {},              // { 'YYYY-MM-DD': [ {id,name,kcal,p,meal,qty} ] }
@@ -176,15 +176,25 @@ function bestKg(exId) {
   for (const s of DB.sessions) for (const e of s.ex) if (e.id === exId) for (const st of doneSets(e)) { const k = num(st.kg); if (k != null && (best == null || k > best)) best = k; }
   return best;
 }
-// Πρόταση: αν την προηγούμενη φορά έβγαλε όλα τα σετ με τις επαναλήψεις του στόχου, ανεβαίνει το βάρος
+// Πρόταση βάρους, με μικρά βήματα:
+// - Αν την προηγούμενη φορά έβγαλε όλα τα σετ με τις επαναλήψεις του στόχου, ανεβαίνει λίγο (περίπου 5%:
+//   +1 kg στα 20, +1,5 στα 30, το πολύ +2,5), ξεκινώντας από το βάρος που σήκωσε σε ΟΛΑ τα σετ
+//   (το μικρότερο), όχι από το πιο βαρύ σετ.
+// - Αλλιώς μένει στο βάρος που έκανε στα περισσότερα σετ.
+function kgStep(kg) { return Math.min(2.5, Math.max(1, Math.round(kg * 0.05 * 2) / 2)); }
 function suggestion(ex) {
   const last = lastFor(ex.id);
   if (!last || ex.kind !== 'weight') return null;
-  const kg = Math.max(...last.sets.map(s => num(s.kg) || 0));
+  const ks = last.sets.map(s => num(s.kg)).filter(k => k > 0);
+  if (!ks.length) return null;
   const allHit = last.sets.length >= ex.sets && last.sets.every(s => (num(s.reps) || 0) >= ex.reps);
-  if (!kg) return null;
-  return allHit ? { up: true, kg: round(kg + (kg < 20 ? 1 : 2.5), 1), text: `Την προηγούμενη έβγαλες όλα τα σετ. Δοκίμασε ${fmt(kg + (kg < 20 ? 1 : 2.5), 1)} kg.` }
-    : { up: false, kg, text: `Μείνε στα ${fmt(kg, 1)} kg μέχρι να βγάλεις ${ex.sets}×${ex.reps}.` };
+  if (allHit) {
+    const base = Math.min(...ks), step = kgStep(base), kg = round(base + step, 1);
+    return { up: true, kg, text: `Την προηγούμενη έβγαλες όλα τα σετ με ${fmt(base, 1)} kg. Δοκίμασε ${fmt(kg, 1)} kg (+${fmt(step, 1)}).` };
+  }
+  const count = {}; ks.forEach(k => { count[k] = (count[k] || 0) + 1; });
+  const kg = +Object.keys(count).sort((a, b) => count[b] - count[a] || a - b)[0];
+  return { up: false, kg, text: `Μείνε στα ${fmt(kg, 1)} kg μέχρι να βγάλεις ${ex.sets}×${ex.reps}.` };
 }
 function weekSessions(k = today()) { const s = weekStart(k), e = addDays(s, 6); return DB.sessions.filter(x => x.date >= s && x.date <= e); }
 function streakWeeks() {
