@@ -107,6 +107,8 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     await page.click('.plan-card >> nth=0 >> [data-action="workout-start"]'); await wait(page, 80);
     check(await page.$('#elapsed') !== null, `${tag}: ξεκίνησε η προπόνηση`);
     check(await page.$('.hint.up') !== null, `${tag}: προτείνει ανέβασμα βάρους`);
+    check(await page.evaluate(() => { const e = DB.active.ex[1], l = lastFor(e.id); return e.sets.every((st, i) => st.kg === round(num(l.sets[i].kg) + 2.5, 1) && st.reps === num(l.sets[i].reps)); }), `${tag}: κάθε σετ ξεκινάει +2,5 kg και με τις επαναλήψεις της προηγούμενης`);
+    check(await page.$eval('.hint.up', e => e.textContent.includes('+2,5 kg')), `${tag}: η πρόταση λέει +2,5 kg`);
     const kg = page.locator('input[data-set="kg"]').first();
     await kg.fill('60,5'); await wait(page);
     await page.click('[data-action="set-done"] >> nth=1'); await wait(page, 1200);

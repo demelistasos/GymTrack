@@ -176,25 +176,24 @@ function bestKg(exId) {
   for (const s of DB.sessions) for (const e of s.ex) if (e.id === exId) for (const st of doneSets(e)) { const k = num(st.kg); if (k != null && (best == null || k > best)) best = k; }
   return best;
 }
-// Πρόταση βάρους, με μικρά βήματα:
-// - Αν την προηγούμενη φορά έβγαλε όλα τα σετ με τις επαναλήψεις του στόχου, ανεβαίνει λίγο (περίπου 5%:
-//   +1 kg στα 20, +1,5 στα 30, το πολύ +2,5), ξεκινώντας από το βάρος που σήκωσε σε ΟΛΑ τα σετ
-//   (το μικρότερο), όχι από το πιο βαρύ σετ.
-// - Αλλιώς μένει στο βάρος που έκανε στα περισσότερα σετ.
-function kgStep(kg) { return Math.min(2.5, Math.max(1, Math.round(kg * 0.05 * 2) / 2)); }
+// Πρόταση βάρους, σετ-σετ, με +2,5 kg (το μικρότερο βήμα που έχουν τα μηχανήματα και οι μπάρες):
+// κάθε σετ που την προηγούμενη φορά έβγαλε τις επαναλήψεις του στόχου ανεβαίνει 2,5 kg από τα δικά ΤΟΥ κιλά.
+// Τα σετ που δεν βγήκαν μένουν στα ίδια κιλά. Π.χ. 20 / 25 / 30 με 10 επαναλήψεις → 22,5 / 27,5 / 32,5.
+// Αν σήμερα έχει περισσότερα σετ από την προηγούμενη φορά, τα έξτρα παίρνουν τα κιλά του τελευταίου.
+const KG_STEP = 2.5;
 function suggestion(ex) {
   const last = lastFor(ex.id);
   if (!last || ex.kind !== 'weight') return null;
-  const ks = last.sets.map(s => num(s.kg)).filter(k => k > 0);
-  if (!ks.length) return null;
-  const allHit = last.sets.length >= ex.sets && last.sets.every(s => (num(s.reps) || 0) >= ex.reps);
-  if (allHit) {
-    const base = Math.min(...ks), step = kgStep(base), kg = round(base + step, 1);
-    return { up: true, kg, text: `Την προηγούμενη έβγαλες όλα τα σετ με ${fmt(base, 1)} kg. Δοκίμασε ${fmt(kg, 1)} kg (+${fmt(step, 1)}).` };
-  }
-  const count = {}; ks.forEach(k => { count[k] = (count[k] || 0) + 1; });
-  const kg = +Object.keys(count).sort((a, b) => count[b] - count[a] || a - b)[0];
-  return { up: false, kg, text: `Μείνε στα ${fmt(kg, 1)} kg μέχρι να βγάλεις ${ex.sets}×${ex.reps}.` };
+  const sets = last.sets.filter(s => num(s.kg) > 0);
+  if (!sets.length) return null;
+  const hit = sets.map(s => (num(s.reps) || 0) >= ex.reps);
+  const kgs = sets.map((s, i) => round(num(s.kg) + (hit[i] ? KG_STEP : 0), 1));
+  const list = kgs.map(k => fmt(k, 1)).join(' / ');
+  const up = hit.some(Boolean), all = hit.every(Boolean) && sets.length >= ex.sets;
+  const text = all ? `Την προηγούμενη έβγαλες όλα τα σετ. +${fmt(KG_STEP, 1)} kg σε κάθε σετ: ${list} kg.`
+    : up ? `+${fmt(KG_STEP, 1)} kg στα σετ που έβγαλες ${ex.reps} ${ex.kind === 'weight' ? 'επαναλήψεις' : ''}, τα άλλα μένουν ίδια: ${list} kg.`
+    : `Μείνε στα ίδια κιλά (${list} kg) μέχρι να βγάλεις ${ex.sets}×${ex.reps}.`;
+  return { up, all, kgs, kg: kgs[0], text };
 }
 function weekSessions(k = today()) { const s = weekStart(k), e = addDays(s, 6); return DB.sessions.filter(x => x.date >= s && x.date <= e); }
 function streakWeeks() {

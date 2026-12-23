@@ -305,10 +305,16 @@ function saveSessionEdit() {
 
 // ---------- προπόνηση σε εξέλιξη ----------
 function sessionEx(it) {
+  // σετ-σετ: τα κιλά από την πρόταση (+2,5 σε όσα σετ βγήκαν), οι επαναλήψεις από αυτό που έκανες
+  // την προηγούμενη φορά σε κάθε σετ (αλλιώς ο στόχος του προγράμματος)
   const e = itemDef(it), sg = suggestion(e), last = lastFor(e.id);
-  const kg = sg ? sg.kg : last ? num(last.sets[0].kg) : '';
+  const pick = (arr, i) => arr && arr.length ? arr[Math.min(i, arr.length - 1)] : null;
   return { id: e.id, name: e.name, kind: e.kind, target: { sets: e.sets, reps: e.reps },
-    sets: Array.from({ length: e.sets }, () => ({ kg: e.kind === 'weight' ? (kg ?? '') : '', reps: e.reps, done: false })) };
+    sets: Array.from({ length: e.sets }, (_, i) => {
+      const kg = e.kind === 'weight' && sg ? pick(sg.kgs, i) : '';
+      const ls = last && pick(last.sets, i), reps = ls && num(ls.reps) > 0 ? num(ls.reps) : e.reps;
+      return { kg: kg ?? '', plan: kg ?? '', reps, done: false };
+    }) };
 }
 function startWorkout(id) {
   if (DB.active) { go('workout'); return; }
@@ -368,7 +374,8 @@ function setDone(ei, si) {
   s.done = !s.done;
   if (s.done) {
     // τα επόμενα σετ παίρνουν τα ίδια κιλά, εκτός αν τα άλλαξες ήδη με το χέρι
-    for (const nx of DB.active.ex[ei].sets.slice(si + 1)) if (!nx.done && !nx.edited) nx.kg = s.kg;
+    // ή αν είχαν από την αρχή άλλα κιλά (π.χ. 22,5 / 27,5 / 32,5 που ανεβαίνουν σετ-σετ)
+    for (const nx of DB.active.ex[ei].sets.slice(si + 1)) if (!nx.done && !nx.edited && (s.plan == null || nx.plan == null || num(nx.plan) === num(s.plan))) nx.kg = s.kg;
     startRest(DB.program.rest || 90);
   }
   save(); render();
