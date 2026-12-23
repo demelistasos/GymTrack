@@ -127,6 +127,27 @@ b { font-weight: 700; }
 .hint .ic { width: 15px; height: 15px; margin-top: 2px; }
 .hint.up { color: var(--accent); font-weight: 600; }
 .hint.up .muted { font-weight: 500; }
+.hint.down { color: var(--kcal); font-weight: 600; }
+.hint.down .muted { font-weight: 500; }
+.set-row.pr .set-n { position: relative; }
+.set-row.pr .set-n::after { content: '★'; position: absolute; top: -7px; right: -7px; font-size: 13px; line-height: 1; color: var(--kcal); }
+/* μηνιαίο ημερολόγιο */
+.month-cal .card-head { align-items: center; }
+.month-cal .card-head h3 { margin: 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-dow { font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 2px; }
+.cal-day { position: relative; aspect-ratio: 1; max-height: 44px; display: grid; place-items: center; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; font-variant-numeric: tabular-nums; }
+.cal-day.trained { background: var(--accent); color: var(--on-accent); font-weight: 800; }
+.cal-day.now:not(.trained) { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.future { color: var(--muted-2); cursor: default; }
+.cal-day.out { visibility: hidden; }
+.cal-day i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 10px; font-weight: 800; }
+button.cal-day:active { transform: scale(.94); }
+.icon-btn[disabled] { opacity: .3; pointer-events: none; }
+.week-sum em { font-style: normal; font-weight: 700; }
+.week-sum .vd-up { color: var(--accent); }
+.week-sum .vd-down { color: var(--warn); }
+.week-sum .mini-stats span { display: block; }
 .link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline dotted; text-underline-offset: 3px; }
 .link-btn .ic { width: 13px; height: 13px; }
 .empty { text-align: center; padding: 50px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); }

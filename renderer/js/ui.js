@@ -120,3 +120,20 @@ function barChart(items, { max = null, color = 'var(--accent)', goal = null, mod
     <div class="bars-track">${goal ? `<span class="bars-goal" style="bottom:${goal / m * 100}%"></span>` : ''}<i style="height:${i.v / m * 100}%;background:${col(i.v)}"></i></div>
     <span class="bars-v">${i.v ? fmt(i.v) : ''}</span><span class="bars-l">${esc(i.label)}</span></div>`).join('')}</div>`;
 }
+
+// κάρτα «σύνοψη εβδομάδας» (αρχική την Κυριακή/Δευτέρα, και στην Πρόοδο)
+function weekSummaryCard(ws, title) {
+  const w = weekSummary(ws), dv = w.vol - w.prevVol;
+  const range = `${shortDate(w.ws)} – ${shortDate(w.we)}`;
+  if (!w.n) return `<div class="card week-sum"><div class="card-head"><h3>${title}</h3><span class="muted small">${range}</span></div><p class="muted">Καμία προπόνηση αυτή την εβδομάδα ακόμα.</p></div>`;
+  return `<div class="card week-sum">
+    <div class="card-head"><h3>${title}</h3><span class="muted small">${range}</span></div>
+    <div class="mini-stats">
+      <div><b>${w.n}</b><span>${w.n === 1 ? 'προπόνηση' : 'προπονήσεις'}${w.prevN ? ` (πριν: ${w.prevN})` : ''}</span></div>
+      <div><b>${fmt(w.vol)}<small> kg</small></b><span>συνολικά κιλά${w.prevVol && dv ? ` <em class="${dv > 0 ? 'vd-up' : 'vd-down'}">${dv > 0 ? '+' : '−'}${fmt(Math.abs(dv))}</em>` : ''}</span></div>
+    </div>
+    ${w.prs.length ? `<p class="small">${icon('trophy')} <b>Ρεκόρ:</b> ${esc(w.prs.join(' · '))}</p>` : ''}
+    ${w.ups.length ? `<p class="small">${icon('up')} <b>Ανέβηκες:</b> ${esc(w.ups.join(' · '))}</p>` : ''}
+    ${!w.prs.length && !w.ups.length ? '<p class="muted small">Αυτή την εβδομάδα δεν ανέβηκαν κιλά. Αν βγάλεις όλα τα σετ, την επόμενη φορά ανεβαίνουν.</p>' : ''}
+  </div>`;
+}

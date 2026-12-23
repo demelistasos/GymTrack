@@ -12,8 +12,11 @@ const PAGES = [
 let route = 'today';
 
 function go(p) { route = p; render(); const m = $('.main'); if (m) m.scrollTop = 0; }
+// θέμα: «Αυτόματο» ακολουθεί τη ρύθμιση του κινητού (σκούρο/φωτεινό) και αλλάζει μόνο του
+const lightMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+if (lightMQ) (lightMQ.addEventListener ? lightMQ.addEventListener('change', () => applyTheme()) : lightMQ.addListener(() => applyTheme()));
 function applyTheme() {
-  const light = DB.settings.theme === 'light';
+  const t = DB.settings.theme, light = t === 'light' || (t === 'auto' && !!(lightMQ && lightMQ.matches));
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#F3F4F0' : '#0C0E11';
 }
@@ -95,6 +98,9 @@ const actions = {
   'workout-cancel': () => confirmBox('Ακύρωση προπόνησης', 'Θα χαθούν τα σετ που έγραψες σε αυτή την προπόνηση.', 'Ακύρωση προπόνησης', () => { DB.active = null; restEnd = null; save(); render(); }),
   'set-done': el => setDone(+el.dataset.ei, +el.dataset.si),
   'target-edit': el => openTarget(+el.dataset.ei),
+  'step-set': el => saveStep(+el.dataset.v),
+  'cal-prev': () => { calMonth = shiftMonth(calMonth, -1); render(); },
+  'cal-next': () => { calMonth = shiftMonth(calMonth, 1); render(); },
   'target-set': el => saveTarget(el.dataset.v),
   'target-save': () => { const i = $('[data-field="target-reps"]'); saveTarget(i ? i.value : ''); },
   'set-add': el => { const e = DB.active.ex[+el.dataset.ei], l = e.sets[e.sets.length - 1]; e.sets.push({ kg: l ? l.kg : '', reps: l ? l.reps : e.target.reps, done: false }); save(); render(); },

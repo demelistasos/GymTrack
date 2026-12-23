@@ -16,7 +16,7 @@ function loadCore() {
   ctx.window.addEventListener = () => {}; ctx.addEventListener = () => {};
   vm.createContext(ctx);
   const src = ['defaults.js', 'core.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'renderer', 'js', f), 'utf8').replace(/^'use strict';/, '')).join('\n');
-  vm.runInContext(src + '\n;this.__x = { freshData, normalize, targets, bmr, suggestion, setDB: d => { DB = d; }, dayTotals, addDays, weekStart, streakWeeks, EXERCISES, TEMPLATES, itemDef };', ctx, { filename: 'renderer' });
+  vm.runInContext(src + '\n;this.__x = { freshData, normalize, targets, bmr, suggestion, weekSummary, setDB: d => { DB = d; }, dayTotals, addDays, weekStart, streakWeeks, EXERCISES, TEMPLATES, itemDef };', ctx, { filename: 'renderer' });
   return ctx.__x;
 }
 
@@ -67,6 +67,40 @@ function loadCore() {
     add([25, 27.5], [8, 8]); assert.strictEqual(C.suggestion(ex).up, false, 'λιγότερα σετ από τον στόχο: δεν ανεβαίνει');
     assert.ok(/Σύνολο την προηγούμενη: 16 επαναλήψεις/.test(C.suggestion(ex).total), C.suggestion(ex).total);
     assert.strictEqual(C.suggestion(C.itemDef({ id: 'squat', sets: 2, reps: 10 })).up, false, 'στόχος 10: 8 δεν φτάνει');
+  });
+  await t('κατέβασμα κιλών μετά από 3 φορές στη σειρά χωρίς όλα τα σετ, και βήμα ανά άσκηση', () => {
+    const d = C.freshData(); C.setDB(d);
+    const ex = C.itemDef({ id: 'squat', sets: 3, reps: 8 });
+    let n = 0;
+    const add = (kgs, reps) => { n++; d.sessions.push({ id: 's' + n, date: '2026-03-' + String(n).padStart(2, '0'), start: n, end: n + 0.5, ex: [{ id: 'squat', kind: 'weight', sets: kgs.map((kg, i) => ({ kg, reps: reps[i], done: true })) }] }); };
+    add([30, 30, 30], [8, 6, 5]); add([30, 30, 30], [8, 7, 5]);
+    assert.strictEqual(C.suggestion(ex).down, false, '2 φορές: ακόμα ίδια κιλά');
+    add([30, 30, 30], [8, 6, 6]);
+    assert.ok(C.suggestion(ex).down); assert.deepStrictEqual(C.suggestion(ex).kgs, [27.5, 27.5, 27.5]);
+    add([27.5, 27.5, 27.5], [8, 8, 7]);
+    assert.strictEqual(C.suggestion(ex).down, false, 'μετά το κατέβασμα μετράει από την αρχή'); assert.deepStrictEqual(C.suggestion(ex).kgs, [27.5, 27.5, 27.5]);
+    add([27.5, 27.5, 27.5], [8, 8, 8]);
+    assert.deepStrictEqual(C.suggestion(ex).kgs, [30, 30, 30]);
+    d.exStep = { squat: 5 };
+    assert.deepStrictEqual(C.suggestion(ex).kgs, [32.5, 32.5, 32.5]); assert.ok(/\+5 kg/.test(C.suggestion(ex).text));
+    assert.strictEqual(JSON.stringify(C.normalize({ exStep: { squat: 5, bench: 3, row: '2' } }).exStep), JSON.stringify({ squat: 5, row: 2 }));
+  });
+  await t('θέμα: μία φορά γίνεται «Αυτόματο», μετά μένει ό,τι διαλέξεις', () => {
+    assert.strictEqual(C.normalize({ settings: { theme: 'dark' } }).settings.theme, 'auto');
+    assert.strictEqual(C.normalize({ settings: { theme: 'dark', themeV: 2 } }).settings.theme, 'dark');
+    assert.strictEqual(C.freshData().settings.theme, 'auto');
+  });
+  await t('σύνοψη εβδομάδας: προπονήσεις, συνολικά κιλά, ανέβηκες, ρεκόρ', () => {
+    const d = C.freshData(); C.setDB(d);
+    const S = (id, date, exs) => d.sessions.push({ id, date, start: +date.slice(-2), end: +date.slice(-2) + 0.5, ex: exs });
+    const E = (id, kg, reps = 8) => ({ id, kind: 'weight', sets: [{ kg, reps, done: true }, { kg, reps, done: true }] });
+    S('a', '2026-03-02', [E('squat', 40), E('bench', 30)]);       // εβδομάδα 2–8 Μαρτίου
+    S('b', '2026-03-09', [E('squat', 42.5), E('bench', 30)]);     // εβδομάδα 9–15
+    S('c', '2026-03-11', [E('bench', 27.5)]);
+    const w = C.weekSummary('2026-03-09');
+    assert.strictEqual(w.n, 2); assert.strictEqual(w.prevN, 1);
+    assert.strictEqual(w.vol, 42.5 * 16 + 30 * 16 + 27.5 * 16); assert.strictEqual(w.prevVol, 40 * 16 + 30 * 16);
+    assert.strictEqual(JSON.stringify(w.prs), JSON.stringify(['Καθίσματα 42,5 kg'])); assert.strictEqual(w.ups.length, 0);
   });
   await t('σύνολα ημέρας με μερίδες', () => {
     const d = C.freshData(); C.setDB(d);

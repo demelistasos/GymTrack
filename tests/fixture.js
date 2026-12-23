@@ -23,7 +23,7 @@ function makeFixture(now = new Date()) {
     version: 1,
     profile: { name: 'Νίκο', sex: 'm', age: 25, height: 178, activity: 1.55, goal: 'cut', manual: null },
     sessions, food, water: { [key(now)]: 5 }, body, myFoods: [{ id: 'm1', name: 'Σουβλάκι πλατείας', kcal: 420, p: 22, portion: '1 μερίδα' }],
-    settings: { theme: 'dark', waterGoal: 8 }
+    settings: { theme: 'dark', themeV: 2, waterGoal: 8 }
   };
 }
 module.exports = { makeFixture };

@@ -29,7 +29,7 @@ function pageSettings() {
         <p class="muted small">Ξαναϋπολογίζονται μόνοι τους κάθε φορά που γράφεις νέα κιλά.</p>
       </div>
       <div class="card"><h3>Εμφάνιση</h3>
-        <div class="seg">${[['dark', 'Σκούρα', 'moon'], ['light', 'Φωτεινή', 'sun']].map(([v, l, i]) => `<button class="${DB.settings.theme === v ? 'on' : ''}" data-action="theme" data-v="${v}">${icon(i)} ${l}</button>`).join('')}</div>
+        <div class="seg">${[['auto', 'Αυτόματο', 'bolt'], ['dark', 'Σκούρα', 'moon'], ['light', 'Φωτεινή', 'sun']].map(([v, l, i]) => `<button class="${DB.settings.theme === v ? 'on' : ''}" data-action="theme" data-v="${v}">${icon(i)} ${l}</button>`).join('')}</div>
       </div>
       <div class="card"><h3>Τα δεδομένα σου</h3>
         ${isApp() ? `<p class="muted small">Αποθηκεύονται στο <b>${esc(appInfo ? appInfo.path : '…')}</b>. Κάθε μέρα κρατιέται αντίγραφο ασφαλείας.</p>

@@ -33,6 +33,7 @@ function pageProgress() {
         ${weighted.length ? `<select data-field="prog-ex" aria-label="Άσκηση">${weighted.map(e => `<option value="${e.id}" ${e.id === progEx ? 'selected' : ''}>${esc(e.name.split(' (')[0])} (${e.n})</option>`).join('')}</select>` : ''}</div>
         ${weighted.length ? `${lineChart(strength, { unit: 'kg', color: 'var(--kcal)' })}<p class="muted small">Τα περισσότερα κιλά που σήκωσες σε κάθε προπόνηση. Στη λίστα είναι μόνο οι ασκήσεις που έχεις κάνει με κιλά τουλάχιστον 2 φορές (σε παρένθεση πόσες).</p>`
           : `<div class="chart-empty">Θα δεις γράφημα μόλις κάνεις μια άσκηση με κιλά τουλάχιστον 2 φορές.</div>`}</div>
+      ${weekSummaryCard(weekStart(today()), 'Αυτή η εβδομάδα')}
       <div class="card"><div class="card-head"><h3>Συνέπεια</h3><span class="muted small">προπονήσεις / εβδομάδα</span></div>
         ${barChart(weeks.map(w => ({ v: weekSessions(w).length, label: shortDate(w), title: `Εβδομάδα από ${shortDate(w)}` })), { goal: weekGoal() })}
         <p class="muted small">Στόχος: ${weekGoal()} τη βδομάδα. Η συνέπεια μετράει περισσότερο από όλα.</p></div>

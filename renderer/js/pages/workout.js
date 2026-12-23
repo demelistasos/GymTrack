@@ -171,10 +171,42 @@ function libraryView() {
       }).join('')}</div>`).join('') : '<div class="empty"><p class="muted">Δεν βρέθηκε άσκηση. Φτιάξε δική σου με το κουμπί πάνω.</p></div>'}`;
 }
 
+// ---------- μηνιαίο ημερολόγιο (πάνω από το Ιστορικό) ----------
+let calMonth = null;   // 'YYYY-MM'
+const MONTHS = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
+function shiftMonth(m, d) { const [y, mo] = m.split('-').map(Number); const x = new Date(y, mo - 1 + d, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}`; }
+function monthCalendar() {
+  const k = today(); if (!calMonth) calMonth = k.slice(0, 7);
+  if (calMonth > k.slice(0, 7)) calMonth = k.slice(0, 7);
+  const [y, mo] = calMonth.split('-').map(Number);
+  const first = `${calMonth}-01`, start = weekStart(first);
+  const days = new Date(y, mo, 0).getDate(), last = `${calMonth}-${String(days).padStart(2, '0')}`;
+  const cells = Math.ceil(((parseKey(first).getDay() + 6) % 7 + days) / 7) * 7;
+  const count = {}; DB.sessions.forEach(s => { count[s.date] = (count[s.date] || 0) + 1; });
+  const n = DB.sessions.filter(s => s.date >= first && s.date <= last).length;
+  const oldest = DB.sessions.reduce((m, s) => s.date < m ? s.date : m, k).slice(0, 7);
+  return `<div class="card month-cal">
+    <div class="card-head">
+      <button class="icon-btn sm" data-action="cal-prev" aria-label="Προηγούμενος μήνας" ${calMonth <= oldest ? 'disabled' : ''}>${icon('left')}</button>
+      <div class="center"><h3>${MONTHS[mo - 1]} ${y}</h3><p class="muted small">${n} ${n === 1 ? 'προπόνηση' : 'προπονήσεις'}</p></div>
+      <button class="icon-btn sm" data-action="cal-next" aria-label="Επόμενος μήνας" ${calMonth >= k.slice(0, 7) ? 'disabled' : ''}>${icon('right')}</button>
+    </div>
+    <div class="cal-grid">
+      ${[1, 2, 3, 4, 5, 6, 0].map(d => `<span class="cal-dow">${DAYS_SHORT[d]}</span>`).join('')}
+      ${Array.from({ length: cells }, (_, i) => {
+        const d = addDays(start, i), dn = parseKey(d).getDate(), c = count[d] || 0;
+        if (d < first || d > last) return '<span class="cal-day out"></span>';
+        const cls = `cal-day ${c ? 'trained' : ''} ${d === k ? 'now' : ''}`;
+        return d > k ? `<span class="${cls} future">${dn}</span>`
+          : `<button class="${cls}" data-action="day-open" data-date="${d}" aria-label="${esc(longDate(d))}${c ? `, ${c} προπόνηση` : ''}">${dn}${c > 1 ? `<i>${c}</i>` : ''}</button>`;
+      }).join('')}
+    </div>
+  </div>`;
+}
 function historyView() {
   const list = [...DB.sessions].sort((a, b) => (b.end || 0) - (a.end || 0));
-  if (!list.length) return `<div class="empty">${icon('workout')}<h3>Καμία προπόνηση ακόμα</h3><p class="muted">Μόλις ολοκληρώσεις την πρώτη, θα τη δεις εδώ. Αν ξέχασες να γράψεις μία, πάτα «Ξέχασα μία».</p></div>`;
-  return `<div class="list">${list.map(s => `<button class="card row-card" data-action="session-open" data-id="${s.id}">
+  if (!list.length) return monthCalendar() + `<div class="empty">${icon('workout')}<h3>Καμία προπόνηση ακόμα</h3><p class="muted">Μόλις ολοκληρώσεις την πρώτη, θα τη δεις εδώ. Αν ξέχασες να γράψεις μία, πάτα «Ξέχασα μία».</p></div>`;
+  return monthCalendar() + `<div class="list">${list.map(s => `<button class="card row-card" data-action="session-open" data-id="${s.id}">
       <div class="date-badge"><b>${parseKey(s.date).getDate()}</b><span>${MONTHS_SHORT[parseKey(s.date).getMonth()]}</span></div>
       <div class="grow"><h3>${esc(s.name || DAYS[parseKey(s.date).getDay()])}</h3><p class="muted small">${DAYS[parseKey(s.date).getDay()]} · ${Math.max(1, Math.round((s.end - s.start) / 60000))} λεπτά · ${s.ex.reduce((n, e) => n + doneSets(e).length, 0)} σετ · ${fmt(sessionVolume(s))} kg όγκος</p></div>
       ${icon('right', 'muted')}</button>`).join('')}</div>`;
@@ -350,10 +382,10 @@ function activeSession() {
           <p class="muted small"><button type="button" class="link-btn" data-action="target-edit" data-ei="${ei}" aria-label="Άλλαξε τον στόχο">Στόχος ${e.target.sets} × ${e.target.reps} ${repUnit(e)} ${icon('edit')}</button>${last ? ` · προηγούμενη: ${esc(last.sets.map(s => w ? `${fmt(num(s.kg), 1)}×${s.reps}` : s.reps).join(', '))}` : ''}</p></div>
           ${complete ? `<span class="pill ok">${icon('check')}</span>` : `<button class="icon-btn sm" data-action="tip-toggle" data-id="${esc(e.id)}" aria-label="Πώς γίνεται">${icon('info')}</button>`}</div>
         ${openTips.has(e.id) && exById(e.id) && exById(e.id).tip ? `<p class="tip">${esc(exById(e.id).tip)}</p>` : ''}
-        ${sg ? `<p class="hint ${sg.up ? 'up' : ''}">${icon(sg.up ? 'up' : 'info')} <span>${esc(sg.text)}<br><span class="muted">${esc(sg.total)}</span></span></p>` : ''}
+        ${sg ? `<p class="hint ${sg.up ? 'up' : sg.down ? 'down' : ''}">${icon(sg.up ? 'up' : sg.down ? 'down' : 'info')} <span>${esc(sg.text)}<br><span class="muted">${esc(sg.total)}</span></span></p>` : ''}
         <div class="sets">
           <div class="set-row head ${w ? 'w' : ''}"><span>Σετ</span>${w ? '<span>kg</span>' : ''}<span>${repUnit(e)}</span><span></span></div>
-          ${e.sets.map((s, si) => `<div class="set-row ${w ? 'w' : ''} ${s.done ? 'done' : ''}">
+          ${e.sets.map((s, si) => `<div class="set-row ${w ? 'w' : ''} ${s.done ? 'done' : ''} ${s.pr ? 'pr' : ''}" ${s.pr ? 'title="Νέο ρεκόρ"' : ''}>
             <span class="set-n">${si + 1}</span>
             ${w ? `<input class="num-in" inputmode="decimal" data-set="kg" data-ei="${ei}" data-si="${si}" value="${esc(s.kg)}" placeholder="0" aria-label="κιλά σετ ${si + 1}">` : ''}
             <input class="num-in" inputmode="numeric" data-set="reps" data-ei="${ei}" data-si="${si}" value="${esc(s.reps)}" placeholder="${e.target.reps}" aria-label="${repUnit(e)} σετ ${si + 1}">
@@ -374,8 +406,16 @@ function setDone(ei, si) {
     // τα επόμενα σετ παίρνουν τα ίδια κιλά, εκτός αν τα άλλαξες ήδη με το χέρι
     // ή αν είχαν από την αρχή άλλα κιλά (π.χ. 22,5 / 27,5 / 32,5 που ανεβαίνουν σετ-σετ)
     for (const nx of DB.active.ex[ei].sets.slice(si + 1)) if (!nx.done && !nx.edited && (s.plan == null || nx.plan == null || num(nx.plan) === num(s.plan))) nx.kg = s.kg;
+    // ρεκόρ: τα περισσότερα κιλά που σήκωσες ποτέ σε αυτή την άσκηση (όχι την πρώτη φορά που την κάνεις)
+    const e = DB.active.ex[ei], k = num(s.kg), best = e.kind === 'weight' ? bestKg(e.id) : null;
+    const prToday = Math.max(0, ...e.sets.filter((x, i) => i !== si && x.done && x.pr).map(x => num(x.kg) || 0));
+    if (best != null && k > best && k > prToday && (num(s.reps) || 0) > 0) {
+      s.pr = true;
+      toast(`${icon('trophy')} Νέο ρεκόρ! ${fmt(k, 1)} kg στο «${esc(e.name.split(' (')[0])}» (πριν: ${fmt(best, 1)})`);
+      try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch { }
+    }
     startRest(DB.program.rest || 90);
-  }
+  } else s.pr = false;
   save(); render();
 }
 // ---------- στόχος επαναλήψεων (από την ώρα της προπόνησης) ----------
@@ -383,11 +423,20 @@ function setDone(ei, si) {
 let targetEi = null;
 function openTarget(ei) {
   targetEi = ei; const e = DB.active.ex[ei];
-  openModal('Στόχος επαναλήψεων', `
-    <p class="muted">${esc(e.name)}: πόσες επαναλήψεις θέλεις σε κάθε σετ. Αν τις βγάλεις σε όλα τα σετ, την επόμενη φορά ανεβαίνει +2,5 kg.</p>
+  const step = kgStepFor(e.id);
+  openModal('Στόχος και κιλά', `
+    <p class="muted">${esc(e.name)}: πόσες επαναλήψεις θέλεις σε κάθε σετ. Αν τις βγάλεις σε όλα τα σετ, την επόμενη φορά ανεβαίνει +${fmt(step, 1)} kg.</p>
+    ${e.kind === 'weight' ? `<p class="small"><b>Βήμα κιλών</b> <span class="muted">(το μικρότερο που ανεβαίνει το μηχάνημα ή οι αλτήρες)</span></p>
+    <div class="chips">${STEPS.map(v => `<button class="chip ${step === v ? 'on' : ''}" data-action="step-set" data-v="${v}">${fmt(v, 1)} kg</button>`).join('')}</div>
+    <p class="small"><b>Επαναλήψεις</b></p>` : ''}
     <div class="chips">${[5, 6, 8, 10, 12, 15].map(v => `<button class="chip ${e.target.reps === v ? 'on' : ''}" data-action="target-set" data-v="${v}">${v}</button>`).join('')}</div>
     <div class="form"><label>Άλλο<input data-field="target-reps" inputmode="numeric" value="${e.target.reps}"></label></div>
     <div class="row gap end"><button class="btn ghost" data-action="modal-close">Άκυρο</button><button class="btn primary" data-action="target-save">Αποθήκευση</button></div>`);
+}
+function saveStep(v) {
+  const e = DB.active && DB.active.ex[targetEi]; if (!e || !STEPS.includes(v)) return;
+  if (v === KG_STEP) delete DB.exStep[e.id]; else DB.exStep[e.id] = v;
+  save(); render(); openTarget(targetEi); toast(`${icon('check')} Βήμα ${fmt(v, 1)} kg για «${esc(e.name.split(' (')[0])}»`);
 }
 function saveTarget(v) {
   const e = DB.active && DB.active.ex[targetEi]; v = Math.round(num(v) || 0);

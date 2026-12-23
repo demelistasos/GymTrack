@@ -205,6 +205,11 @@ function pageToday() {
       <button class="btn primary" data-action="web-export">Αντίγραφο</button>
     </div>` : '';
 
+  // Κυριακή: η εβδομάδα που τελειώνει. Δευτέρα: η προηγούμενη (αν είχε προπονήσεις).
+  const dow = parseKey(k).getDay();
+  const summary = dow === 0 ? weekSummaryCard(ws0, 'Η εβδομάδα σου σε αριθμούς')
+    : dow === 1 && weekSummary(addDays(ws0, -7)).n ? weekSummaryCard(addDays(ws0, -7), 'Η προηγούμενη εβδομάδα') : '';
+
   return `
     <header class="page-head">
       <div>
@@ -216,6 +221,7 @@ function pageToday() {
     <div class="grid today-grid">
       <div class="col">
         ${workoutCard}
+        ${summary}
         ${week}
       </div>
       <div class="col">

@@ -41,7 +41,8 @@ function freshData() {
     myFoods: [],           // δικά μου τρόφιμα
     body: [],              // ζυγίσεις { date, weight, waist }
     shop: DEFAULT_SHOP.map(([name, cat]) => ({ id: uid(), name, cat, done: false })),
-    settings: { theme: 'dark', waterGoal: 8 }
+    exStep: {},           // βήμα κιλών ανά άσκηση (αν λείπει: 2,5 kg)
+    settings: { theme: 'auto', themeV: 2, waterGoal: 8 }
   };
 }
 // συμπληρώνει ό,τι λείπει (π.χ. από παλιότερη έκδοση ή χαλασμένο αρχείο)
@@ -73,6 +74,11 @@ function normalize(d) {
     items: Array.isArray(w.items) ? w.items.filter(i => i && i.id).map(i => ({ id: i.id, sets: Math.max(1, +i.sets || 3), reps: Math.max(1, +i.reps || 10) })) : []
   }));
   out.settings = { ...f.settings, ...(d.settings || {}) };
+  // 23/12: το θέμα γίνεται «Αυτόματο» (ακολουθεί το iPhone) μία φορά, μετά διαλέγεις ελεύθερα
+  if (!d.settings || d.settings.themeV !== 2) { out.settings.theme = 'auto'; out.settings.themeV = 2; }
+  if (!['auto', 'dark', 'light'].includes(out.settings.theme)) out.settings.theme = 'auto';
+  out.exStep = {};
+  if (d.exStep && typeof d.exStep === 'object') for (const [k, v] of Object.entries(d.exStep)) if ([1, 2, 2.5, 5].includes(+v)) out.exStep[k] = +v;
   for (const k of ['sessions', 'myFoods', 'body', 'shop']) if (!Array.isArray(out[k])) out[k] = f[k];
   for (const k of ['food', 'water']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
   out.version = VERSION;
@@ -178,37 +184,68 @@ function bestKg(exId) {
 }
 // Πρόταση βάρους: κοιτάμε την άσκηση ΣΑΝ ΣΥΝΟΛΟ.
 // - Αν την προηγούμενη φορά βγήκαν ΟΛΑ τα σετ με τις επαναλήψεις του στόχου (π.χ. 3 × 8),
-//   όλα τα σετ ανεβαίνουν +2,5 kg, το καθένα από τα δικά του κιλά: 20 / 22,5 / 25 → 22,5 / 25 / 27,5.
-// - Αν έστω κι ένα σετ δεν βγήκε (κούραση: 8, 6, 5), ΔΕΝ ανεβαίνει τίποτα: ίδια κιλά, μέχρι να τα βγάλεις όλα.
+//   όλα τα σετ ανεβαίνουν ένα βήμα (2,5 kg, ή όσο έχεις βάλει για την άσκηση), το καθένα από τα δικά του κιλά.
+// - Αν έστω κι ένα σετ δεν βγήκε (κούραση: 8, 6, 5), ΔΕΝ ανεβαίνει τίποτα: ίδια κιλά.
+// - Αν 3 φορές στη σειρά με τα ίδια κιλά δεν βγήκαν όλα τα σετ, προτείνει να κατέβεις ένα βήμα,
+//   για να ξαναπάρεις φόρα.
 // Δείχνουμε και το σύνολο (επαναλήψεις, κιλά × επαναλήψεις) σε σχέση με την προηγούμενη φορά.
-const KG_STEP = 2.5;
-function lastTwo(exId) {
+const KG_STEP = 2.5, STEPS = [1, 2, 2.5, 5], STUCK = 3;
+const kgStepFor = id => (DB.exStep && DB.exStep[id]) || KG_STEP;
+function lastN(exId, n) {
   const out = [];
   for (const s of [...DB.sessions].sort((a, b) => (b.end || 0) - (a.end || 0))) {
     const e = s.ex.find(x => x.id === exId);
-    if (e && doneSets(e).length) { out.push({ date: s.date, sets: doneSets(e) }); if (out.length === 2) break; }
+    if (e && doneSets(e).length) { out.push({ date: s.date, sets: doneSets(e) }); if (out.length === n) break; }
   }
   return out;
 }
+const lastTwo = exId => lastN(exId, 2);
 function exTotals(sets) {
   return { reps: sets.reduce((n, s) => n + (num(s.reps) || 0), 0), vol: sets.reduce((n, s) => n + (num(s.kg) || 0) * (num(s.reps) || 0), 0) };
 }
 function suggestion(ex) {
   if (ex.kind !== 'weight') return null;
-  const [last, prev] = lastTwo(ex.id);
+  const hist = lastN(ex.id, STUCK), [last, prev] = hist;
   if (!last) return null;
   const sets = last.sets.filter(s => num(s.kg) > 0);
   if (!sets.length) return null;
-  const all = sets.length >= ex.sets && sets.every(s => (num(s.reps) || 0) >= ex.reps);
-  const kgs = sets.map(s => round(num(s.kg) + (all ? KG_STEP : 0), 1));
+  const step = kgStepFor(ex.id);
+  const okAll = h => h.sets.length >= ex.sets && h.sets.every(s => (num(s.reps) || 0) >= ex.reps);
+  const topKg = h => Math.max(0, ...h.sets.map(s => num(s.kg) || 0));
+  const all = okAll(last);
+  // πόσες φορές στη σειρά (από την πιο πρόσφατη) δεν βγήκαν όλα τα σετ, με τα ίδια κιλά
+  let stuck = 0;
+  for (const h of hist) { if (okAll(h) || topKg(h) !== topKg(last)) break; stuck++; }
+  const down = !all && stuck >= STUCK && sets.every(s => num(s.kg) - step > 0);
+  const kgs = sets.map(s => round(num(s.kg) + (all ? step : down ? -step : 0), 1));
   const list = kgs.map(k => fmt(k, 1)).join(' / ');
   const t = exTotals(last.sets), p = prev ? exTotals(prev.sets) : null;
   const dv = p ? Math.round(t.vol - p.vol) : null;
   const total = `Σύνολο την προηγούμενη: ${t.reps} επαναλήψεις, ${fmt(Math.round(t.vol))} kg${dv ? ` (${dv > 0 ? '+' : '−'}${fmt(Math.abs(dv))} kg από την πριν)` : ''}.`;
   const text = all
-    ? `Έβγαλες όλα τα σετ (${ex.sets} × ${ex.reps}). +${fmt(KG_STEP, 1)} kg σε όλα: ${list} kg.`
+    ? `Έβγαλες όλα τα σετ (${ex.sets} × ${ex.reps}). +${fmt(step, 1)} kg σε όλα: ${list} kg.`
+    : down ? `${STUCK} φορές στη σειρά δεν βγήκαν όλα τα σετ. Κατέβα ${fmt(step, 1)} kg για να ξαναπάρεις φόρα: ${list} kg.`
     : `Δεν βγήκαν όλα τα σετ (${last.sets.map(s => num(s.reps) || 0).join(', ')} από ${ex.reps}). Μείνε στα ίδια κιλά: ${list} kg.`;
-  return { up: all, all, kgs, kg: kgs[0], text, total };
+  return { up: all, down, all, kgs, kg: kgs[0], step, text, total };
+}
+// ---------- σύνοψη εβδομάδας ----------
+// προπονήσεις, συνολικά κιλά (κιλά × επαναλήψεις), ασκήσεις που ανέβηκαν και ρεκόρ, σε σχέση με την προηγούμενη εβδομάδα
+function weekSummary(ws) {
+  const we = addDays(ws, 6), inW = s => s.date >= ws && s.date <= we;
+  const vol = list => Math.round(list.reduce((n, s) => n + s.ex.reduce((m, e) => m + exTotals(doneSets(e)).vol, 0), 0));
+  const cur = DB.sessions.filter(inW), prevWs = addDays(ws, -7);
+  const prevList = DB.sessions.filter(s => s.date >= prevWs && s.date < ws);
+  const ups = [], prs = [];
+  const ids = new Set(cur.flatMap(s => s.ex.filter(e => doneSets(e).length).map(e => e.id)));
+  for (const id of ids) {
+    const def = exById(id); if (!def || def.kind !== 'weight') continue;
+    const top = list => Math.max(0, ...list.flatMap(s => s.ex.filter(e => e.id === id).flatMap(e => doneSets(e).map(st => num(st.kg) || 0))));
+    const now = top(cur), before = top(DB.sessions.filter(s => s.date < ws)), lastTime = top([...DB.sessions].filter(s => s.date < ws).sort((a, b) => b.date.localeCompare(a.date)).filter(s => s.ex.some(e => e.id === id)).slice(0, 1));
+    const name = def.name.split(' (')[0];
+    if (before && now > before) prs.push(`${name} ${fmt(now, 1)} kg`);
+    else if (lastTime && now > lastTime) ups.push(`${name} ${fmt(now, 1)} kg`);
+  }
+  return { ws, we, n: cur.length, vol: vol(cur), prevN: prevList.length, prevVol: vol(prevList), ups, prs };
 }
 function weekSessions(k = today()) { const s = weekStart(k), e = addDays(s, 6); return DB.sessions.filter(x => x.date >= s && x.date <= e); }
 function streakWeeks() {

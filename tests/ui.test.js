@@ -258,6 +258,58 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     check(!errors.length, `${tag}: χωρίς σφάλματα${errors.length ? ': ' + errors.join(' | ') : ''}`);
     await page.close();
   }
+  // νέα: ρεκόρ στην προπόνηση, βήμα κιλών, μηνιαίο ημερολόγιο, σύνοψη εβδομάδας, αυτόματο θέμα
+  {
+    const tag = 'νέα 23/12';
+    console.log('▶ ' + tag);
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, colorScheme: 'light' });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url);
+    const fx = makeFixture(); fx.settings.theme = 'auto';
+    await page.evaluate(d => { localStorage.clear(); localStorage.setItem('gymtrack-data', d); }, JSON.stringify(fx));
+    await page.reload(); await wait(page, 300);
+    check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', `${tag}: «Αυτόματο» με φωτεινό κινητό → φωτεινή`);
+    await page.emulateMedia({ colorScheme: 'dark' }); await wait(page, 150);
+    check(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', `${tag}: αλλάζει μόνο του όταν το κινητό γίνει σκούρο`);
+    await page.click('#nav button[data-page="settings"]'); await wait(page);
+    check(await page.$('[data-action="theme"][data-v="auto"].on') !== null, `${tag}: στις Ρυθμίσεις είναι επιλεγμένο το «Αυτόματο»`);
+    // πρόοδος: σύνοψη εβδομάδας
+    await page.click('#nav button[data-page="progress"]'); await wait(page);
+    check(await page.$('.week-sum') !== null, `${tag}: η Πρόοδος έχει σύνοψη εβδομάδας`);
+    // ιστορικό: μηνιαίο ημερολόγιο
+    await page.click('#nav button[data-page="workout"]'); await wait(page);
+    await page.click('.tabs .tab[data-k="history"]'); await wait(page);
+    check(await page.$('.month-cal') !== null && await page.$$eval('.cal-day.trained', e => e.length) > 0, `${tag}: μηνιαίο ημερολόγιο με τις προπονήσεις`);
+    check(await page.$('[data-action="cal-next"][disabled]') !== null, `${tag}: δεν πας σε μήνα που δεν ήρθε`);
+    const m0 = await page.$eval('.month-cal h3', e => e.textContent);
+    await page.click('[data-action="cal-prev"]'); await wait(page);
+    check(await page.$eval('.month-cal h3', e => e.textContent) !== m0, `${tag}: αλλάζει μήνα`);
+    await page.click('.cal-day.trained >> nth=0'); await wait(page);
+    check(await page.$('#modal [data-action="session-edit"], #modal [data-action="session-open"]') !== null, `${tag}: πατώντας μέρα του μήνα βλέπεις την προπόνηση`);
+    await shot(page, 'new-1-month');
+    await page.click('#modal .sheet-head [data-action="modal-close"]'); await wait(page);
+    await page.click('[data-action="cal-next"]'); await wait(page);
+    // προπόνηση: ρεκόρ + βήμα
+    await page.click('.tabs .tab[data-k="plans"]'); await wait(page);
+    await page.click('.plan-card >> nth=0 >> [data-action="workout-start"]'); await wait(page);
+    const best = await page.evaluate(() => bestKg(DB.active.ex[1].id));
+    await page.fill('input[data-set="kg"][data-ei="1"][data-si="0"]', String(best + 5).replace('.', ','));
+    await page.click('[data-action="set-done"][data-ei="1"][data-si="0"]'); await wait(page);
+    check(await page.$eval('#toast, .toast', e => /Νέο ρεκόρ/.test(e.textContent)).catch(() => false), `${tag}: νέο ρεκόρ στην ώρα της προπόνησης`);
+    check(await page.$('.set-card:nth-child(2) .set-row.pr') !== null, `${tag}: το σετ του ρεκόρ έχει σημάδι`);
+    await shot(page, 'new-2-pr');
+    await page.click('[data-action="set-done"][data-ei="1"][data-si="1"]'); await wait(page);
+    check(await page.$$eval('.set-card:nth-child(2) .set-row.pr', e => e.length) === 1, `${tag}: δεύτερο σετ με τα ίδια κιλά δεν ξαναείναι ρεκόρ`);
+    await page.click('[data-action="target-edit"][data-ei="1"]'); await wait(page);
+    await page.click('#modal [data-action="step-set"][data-v="5"]'); await wait(page);
+    check(await page.evaluate(() => DB.exStep[DB.active.ex[1].id] === 5) && await page.$('#modal [data-action="step-set"][data-v="5"].on') !== null, `${tag}: βήμα 5 kg για την άσκηση`);
+    await shot(page, 'new-3-step');
+    await page.click('#modal [data-action="step-set"][data-v="2.5"]'); await wait(page);
+    check(await page.evaluate(() => !(DB.active.ex[1].id in DB.exStep)), `${tag}: πίσω στα 2,5 kg (η προεπιλογή)`);
+    check(!errors.length, `${tag}: χωρίς σφάλματα${errors.length ? ': ' + errors.join(' | ') : ''}`);
+    await page.close();
+  }
   // πρώτη φορά, χωρίς δεδομένα
   {
     const tag = 'πρώτη φορά';
