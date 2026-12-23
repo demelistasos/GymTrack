@@ -90,7 +90,7 @@ function renderPicker(first) {
     ${q ? '' : `<div class="seg">${cats.map(([k, l]) => `<button class="${pick.cat === k ? 'on' : ''}" data-action="pick-cat" data-k="${k}">${l}</button>`).join('')}</div>`}
     <div class="qty">Μερίδες <div class="seg small">${[0.5, 1, 1.5, 2].map(v => `<button class="${pick.qty === v ? 'on' : ''}" data-action="pick-qty" data-v="${v}">×${fmt(v, 1)}</button>`).join('')}</div></div>
     <div class="pick-list">${list.length ? list.map(f => `<button class="pick-item" data-action="pick-food" data-id="${esc(f.id || '')}" data-name="${esc(f.name)}">
-        <div class="grow"><b>${esc(f.name)}${f.good ? ' <span class="good">καλή επιλογή</span>' : ''}</b><span class="muted small">${esc(f.portion || '1 μερίδα')}</span></div>
+        <div class="grow"><b>${esc(f.name)}${f.good ? ' <span class="good">καλή επιλογή</span>' : ''}</b><span class="muted small">${esc(f.portion || '1 μερίδα')}${f.cat === 'mine' ? '' : f.src === 'usda' ? ' · <span class="src-usda">USDA</span>' : ' · εκτίμηση'}</span></div>
         <span class="kcal-tag">${fmt(f.kcal * pick.qty)}</span><span class="p-tag">${fmt(f.p * pick.qty)}g</span>${icon('plus', 'add-ic')}</button>`).join('')
       : `<p class="muted center">${pick.cat === 'mine' && !q ? 'Δεν έχεις φτιάξει ακόμα δικά σου τρόφιμα.' : pick.cat === 'recent' ? 'Ό,τι γράφεις θα εμφανίζεται εδώ για γρήγορη προσθήκη.' : 'Δεν βρέθηκε. Γράψ\' το παρακάτω με τις δικές σου θερμίδες.'}</p>`}</div>
     <details class="custom" ${q && !list.length ? 'open' : ''}><summary>${icon('edit')} Κάτι άλλο: γράψε θερμίδες μόνος σου</summary>
@@ -100,7 +100,7 @@ function renderPicker(first) {
         <label class="check"><input type="checkbox" name="keep" checked> Κράτα το στα «Δικά μου» για την επόμενη φορά</label>
         <button class="btn primary block">${icon('plus')} Πρόσθεσε</button>
       </form></details>
-    <p class="muted small">Οι θερμίδες είναι κατά προσέγγιση. Αρκούν για να ξέρεις πού βρίσκεσαι.</p>
+    <p class="muted small"><span class="src-usda">USDA</span> = ελεγμένο με την επίσημη βάση USDA για τη μερίδα που γράφει. «Εκτίμηση» = φαγητό με πολλά υλικά ή από μαγαζί, που αλλάζει από μέρος σε μέρος.</p>
   </div>`;
   if (first || !$('#modal').classList.contains('open')) openModal(`Πρόσθεσε φαγητό · ${pick.date === today() ? 'σήμερα' : shortDate(pick.date)}`, body, { wide: true });
   else {

@@ -145,6 +145,7 @@ b { font-weight: 700; }
 button.cal-day:active { transform: scale(.94); }
 .icon-btn[disabled] { opacity: .3; pointer-events: none; }
 .week-sum em { font-style: normal; font-weight: 700; }
+.src-usda { color: var(--protein); font-weight: 700; letter-spacing: .02em; }
 .week-sum .vd-up { color: var(--accent); }
 .week-sum .vd-down { color: var(--warn); }
 .week-sum .mini-stats span { display: block; }

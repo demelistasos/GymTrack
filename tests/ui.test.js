@@ -134,6 +134,8 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     check(await page.$eval('#modal', m => /ρεκόρ/i.test(m.innerText)), `${tag}: δείχνει νέο ρεκόρ`);
     await shot(page, `${s}-3-finish`);
     await page.click('#modal [data-action="modal-close"] >> nth=-1'); await wait(page);
+    // --- τρόφιμα: ελεγμένα με USDA ή εκτίμηση ---
+    check(await page.evaluate(() => DEFAULT_FOODS.filter(f => f.src === 'usda').length >= 15 && DEFAULT_FOODS.some(f => f.id === 'f-feta') && DEFAULT_FOODS.find(f => f.id === 'f-egg').kcal === 78), `${tag}: τρόφιμα ελεγμένα με USDA (αυγό 78 kcal, φέτα χωριστά)`);
     // --- πρόοδος: στη «Δύναμη» μόνο ασκήσεις με γράφημα ---
     await page.click('#nav button[data-page="progress"]'); await wait(page);
     const opts = await page.$$eval('select[data-field="prog-ex"] option', o => o.map(x => x.value));

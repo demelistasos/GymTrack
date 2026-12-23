@@ -129,23 +129,26 @@ const TEMPLATES = [
   { id: 'legs', name: 'Legs (πόδια)', hint: 'Πόδια και κοιλιακοί', items: ['warmup', 'squat', 'rdl', 'legpress', 'legcurl', 'calf', 'crunch'] }
 ];
 
-// Τρόφιμα με κατά προσέγγιση θερμίδες (kcal) και πρωτεΐνη (g) ανά μερίδα
+// Τρόφιμα με θερμίδες (kcal) και πρωτεΐνη (g) ανά μερίδα.
+// src: 'usda' = ελεγμένο με την επίσημη βάση USDA FoodData Central (23/12/2026), για τη μερίδα που γράφει.
+// Χωρίς src = εκτίμηση (φαγητά με πολλά υλικά, μαγαζιά, συσσίτιο): άθροισμα των υλικών τους, αλλάζει από μαγαζί σε μαγαζί.
 const DEFAULT_FOODS = [
   // Σπίτι
-  { id: 'f-yog', cat: 'home', name: 'Στραγγιστό γιαούρτι 2%', portion: '200 g', kcal: 150, p: 20 },
-  { id: 'f-oat', cat: 'home', name: 'Βρόμη', portion: '40 g', kcal: 150, p: 5 },
-  { id: 'f-egg', cat: 'home', name: 'Αυγό βραστό', portion: '1 τμχ', kcal: 70, p: 6 },
-  { id: 'f-omel', cat: 'home', name: 'Ομελέτα 3 αυγά με τυρί', portion: '1 μερίδα', kcal: 330, p: 25 },
-  { id: 'f-chick', cat: 'home', name: 'Κοτόπουλο ψητό (στήθος)', portion: '150 g', kcal: 250, p: 46 },
-  { id: 'f-thigh', cat: 'home', name: 'Κοτόπουλο ψητό (μπούτι χωρίς πέτσα)', portion: '150 g', kcal: 300, p: 38 },
-  { id: 'f-rice', cat: 'home', name: 'Ρύζι μαγειρεμένο', portion: '150 g', kcal: 195, p: 4 },
-  { id: 'f-pot', cat: 'home', name: 'Πατάτες φούρνου', portion: '200 g', kcal: 230, p: 4 },
-  { id: 'f-tuna', cat: 'home', name: 'Τόνος σε νερό (κονσέρβα)', portion: '1 κονσέρβα', kcal: 130, p: 28 },
-  { id: 'f-bread', cat: 'home', name: 'Ψωμί ολικής', portion: '1 φέτα', kcal: 70, p: 3 },
+  { id: 'f-yog', cat: 'home', name: 'Στραγγιστό γιαούρτι 2%', portion: '200 g', kcal: 145, p: 20, src: 'usda' },
+  { id: 'f-oat', cat: 'home', name: 'Βρόμη', portion: '40 g', kcal: 150, p: 5, src: 'usda' },
+  { id: 'f-egg', cat: 'home', name: 'Αυγό βραστό', portion: '1 μεγάλο (50 g)', kcal: 78, p: 6, src: 'usda' },
+  { id: 'f-omel', cat: 'home', name: 'Ομελέτα 3 αυγά με τυρί', portion: '1 μερίδα', kcal: 365, p: 26 },
+  { id: 'f-chick', cat: 'home', name: 'Κοτόπουλο ψητό (στήθος)', portion: '150 g', kcal: 250, p: 46, src: 'usda' },
+  { id: 'f-thigh', cat: 'home', name: 'Κοτόπουλο ψητό (μπούτι χωρίς πέτσα)', portion: '150 g', kcal: 315, p: 39, src: 'usda' },
+  { id: 'f-rice', cat: 'home', name: 'Ρύζι μαγειρεμένο', portion: '150 g', kcal: 195, p: 4, src: 'usda' },
+  { id: 'f-pot', cat: 'home', name: 'Πατάτες φούρνου (με λίγο λάδι)', portion: '200 g', kcal: 230, p: 5 },
+  { id: 'f-tuna', cat: 'home', name: 'Τόνος σε νερό (κονσέρβα)', portion: '1 κονσέρβα (στραγγισμένος ~110 g)', kcal: 130, p: 28, src: 'usda' },
+  { id: 'f-bread', cat: 'home', name: 'Ψωμί ολικής', portion: '1 φέτα', kcal: 70, p: 3, src: 'usda' },
   { id: 'f-turkey', cat: 'home', name: 'Γαλοπούλα', portion: '4 φέτες', kcal: 60, p: 11 },
-  { id: 'f-toast', cat: 'home', name: 'Τοστ γαλοπούλα-τυρί', portion: '1 τμχ', kcal: 300, p: 18 },
+  { id: 'f-toast', cat: 'home', name: 'Τοστ γαλοπούλα-τυρί', portion: '1 τμχ', kcal: 270, p: 14 },
   { id: 'f-salad', cat: 'home', name: 'Σαλάτα (σακουλάκι) με 1 κ.σ. λάδι', portion: '1 μπολ', kcal: 140, p: 2 },
-  { id: 'f-cheese', cat: 'home', name: 'Τυρί κίτρινο ή φέτα', portion: '30 g', kcal: 100, p: 7 },
+  { id: 'f-cheese', cat: 'home', name: 'Τυρί κίτρινο (γκούντα, ένταμ)', portion: '30 g', kcal: 105, p: 7, src: 'usda' },
+  { id: 'f-feta', cat: 'home', name: 'Φέτα', portion: '30 g', kcal: 80, p: 4, src: 'usda' },
   { id: 'f-mess', cat: 'home', name: 'Συσσίτιο μονάδας (μέση μερίδα)', portion: '1 μερίδα', kcal: 700, p: 30 },
   // Έξω / ντελίβερι
   { id: 'd-kalam', cat: 'out', name: 'Καλαμάκια κοτόπουλο μερίδα (με σαλάτα)', portion: '1 μερίδα', kcal: 650, p: 50, good: true },
@@ -155,20 +158,20 @@ const DEFAULT_FOODS = [
   { id: 'd-burger', cat: 'out', name: 'Μπιφτέκια με σαλάτα', portion: '1 μερίδα', kcal: 600, p: 40, good: true },
   { id: 'd-pita', cat: 'out', name: 'Πίτα γύρο χοιρινό', portion: '1 τμχ', kcal: 600, p: 25 },
   { id: 'd-kalamp', cat: 'out', name: 'Καλαμάκια χοιρινά με πατάτες', portion: '1 μερίδα', kcal: 900, p: 45 },
-  { id: 'd-pizza', cat: 'out', name: 'Πίτσα', portion: '2 κομμάτια', kcal: 550, p: 22 },
+  { id: 'd-pizza', cat: 'out', name: 'Πίτσα μαργαρίτα', portion: '2 κομμάτια', kcal: 545, p: 25, src: 'usda' },
   { id: 'd-crepe', cat: 'out', name: 'Κρέπα σοκολάτα', portion: '1 τμχ', kcal: 650, p: 10 },
   // Σνακ
-  { id: 's-banana', cat: 'snack', name: 'Μπανάνα', portion: '1 τμχ', kcal: 105, p: 1 },
-  { id: 's-apple', cat: 'snack', name: 'Μήλο', portion: '1 τμχ', kcal: 80, p: 0 },
-  { id: 's-nuts', cat: 'snack', name: 'Ξηροί καρποί', portion: '30 g (χούφτα)', kcal: 180, p: 6 },
+  { id: 's-banana', cat: 'snack', name: 'Μπανάνα', portion: '1 μέτρια', kcal: 105, p: 1, src: 'usda' },
+  { id: 's-apple', cat: 'snack', name: 'Μήλο', portion: '1 μέτριο (180 g)', kcal: 95, p: 0, src: 'usda' },
+  { id: 's-nuts', cat: 'snack', name: 'Ξηροί καρποί', portion: '30 g (χούφτα)', kcal: 180, p: 6, src: 'usda' },
   { id: 's-bar', cat: 'snack', name: 'Μπάρα πρωτεΐνης', portion: '1 τμχ', kcal: 200, p: 20 },
-  { id: 's-chips', cat: 'snack', name: 'Πατατάκια', portion: 'σακουλάκι 45 g', kcal: 240, p: 3 },
+  { id: 's-chips', cat: 'snack', name: 'Πατατάκια', portion: 'σακουλάκι 45 g', kcal: 240, p: 3, src: 'usda' },
   // Ποτά
   { id: 'b-freddo', cat: 'drink', name: 'Freddo espresso σκέτος', portion: '1 ποτήρι', kcal: 5, p: 0 },
   { id: 'b-freddos', cat: 'drink', name: 'Freddo espresso μέτριος', portion: '1 ποτήρι', kcal: 40, p: 0 },
-  { id: 'b-cappu', cat: 'drink', name: 'Freddo cappuccino μέτριος', portion: '1 ποτήρι', kcal: 120, p: 4 },
-  { id: 'b-cola', cat: 'drink', name: 'Αναψυκτικό', portion: '330 ml', kcal: 140, p: 0 },
-  { id: 'b-beer', cat: 'drink', name: 'Μπύρα', portion: '500 ml', kcal: 210, p: 2 }
+  { id: 'b-cappu', cat: 'drink', name: 'Freddo cappuccino μέτριος', portion: '1 ποτήρι', kcal: 100, p: 4 },
+  { id: 'b-cola', cat: 'drink', name: 'Αναψυκτικό', portion: '330 ml', kcal: 140, p: 0, src: 'usda' },
+  { id: 'b-beer', cat: 'drink', name: 'Μπύρα', portion: '500 ml', kcal: 215, p: 2, src: 'usda' }
 ];
 const FOOD_CATS = { home: 'Σπίτι', out: 'Έξω / ντελίβερι', snack: 'Σνακ', drink: 'Ποτά', mine: 'Δικά μου' };
 
