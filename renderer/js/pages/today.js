@@ -80,7 +80,7 @@ function pageToday() {
         <p class="muted">Διάλεξε ποια προπόνηση θα κάνεις. Αν βάλεις μέρες στις προπονήσεις σου, θα σου λέω κάθε μέρα αν έχεις προπόνηση ή ξεκούραση.</p>
         <div class="row gap wrap">
           <button class="btn primary lg" data-action="workout-choose">${icon('play')} Διάλεξε προπόνηση</button>
-          <button class="btn ghost" data-action="go" data-page="workout">Βάλε μέρες</button>
+          <button class="btn ghost" data-action="days-quick">${icon('edit')} Βάλε μέρες</button>
         </div>
       </div>`;
   } else {

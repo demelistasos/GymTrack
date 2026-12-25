@@ -222,6 +222,24 @@ function sessionDetail(id) {
       <div class="row gap"><button class="btn ghost" data-action="session-edit" data-id="${s.id}">${icon('edit')} Αλλαγή</button><button class="btn primary" data-action="modal-close">Εντάξει</button></div></div>`);
 }
 
+// ---------- γρήγορο «Βάλε μέρες» (από την αρχική) ----------
+// όλες οι προπονήσεις σε ένα παράθυρο· πατάς μέρες και αποθηκεύονται αμέσως
+function openDaysQuick() {
+  const order = [1, 2, 3, 4, 5, 6, 0];
+  const body = DB.workouts.length ? `<p class="muted">Πάτα τις μέρες που κάνεις κάθε προπόνηση. Μετά η αρχική θα σου λέει ποια μέρα έχεις προπόνηση και ποια ξεκούραση.</p>
+    <div class="list">${DB.workouts.map(w => `<div class="qd-row"><b>${esc(w.name)}</b>
+      <div class="chips qd-days">${order.map(d => `<button class="chip ${w.days.includes(d) ? 'on' : ''}" data-action="qd-toggle" data-w="${w.id}" data-d="${d}" aria-pressed="${w.days.includes(d)}" aria-label="${esc(w.name)}: ${DAYS[d]}">${DAYS_SHORT[d]}</button>`).join('')}</div></div>`).join('')}</div>
+    <div class="row end"><button class="btn primary" data-action="modal-close">Έτοιμο</button></div>`
+    : `<p class="muted">Δεν έχεις ακόμα προπονήσεις. Φτιάξε μία από το Προπόνηση → Προπονήσεις.</p><div class="row end"><button class="btn primary" data-action="go" data-page="workout">Πάμε</button></div>`;
+  if ($('#modal').classList.contains('open') && $('#modal .qd-row')) { setModal('Μέρες προπόνησης', body, false, '.sheet-body'); return; }
+  openModal('Μέρες προπόνησης', body);
+}
+function toggleQuickDay(wid, d) {
+  const w = workoutById(wid); if (!w) return;
+  w.days = w.days.includes(d) ? w.days.filter(x => x !== d) : [...w.days, d].sort();
+  save(); render(); openDaysQuick();
+}
+
 // ---------- μέρα από το ημερολόγιο της αρχικής ----------
 // Με προπόνηση: τη δείχνει (ή τις δείχνει, αν ήταν πάνω από μία). Χωρίς: προτείνει να τη γράψεις.
 function openDay(k) {

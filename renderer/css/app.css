@@ -151,6 +151,10 @@ button.cal-day:active { transform: scale(.94); }
 .set-card.in-ss { border-left: 3px solid var(--accent); }
 .set-card.ss-next { margin-bottom: -6px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
 .prog-mode { margin-bottom: 4px; }
+.qd-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.qd-row:last-child { border-bottom: 0; }
+.qd-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.qd-days .chip { min-width: 0; min-height: 40px; padding: 8px 0; justify-content: center; text-align: center; }
 .src-usda { color: var(--protein); font-weight: 700; letter-spacing: .02em; }
 .week-sum .vd-up { color: var(--accent); }
 .week-sum .vd-down { color: var(--warn); }
@@ -471,7 +475,9 @@ html.kb-open .sheet-body { padding-bottom: 20px; }
   body { font-size: 14.5px; }
   /* στο iPhone (εφαρμογή από την αρχική οθόνη) το 100vh δεν πιάνει όλη την οθόνη: η εφαρμογή «κολλάει» στις άκρες */
   .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; position: fixed; inset: 0; height: auto; }
-  .side { order: 2; flex-direction: row; padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-right: 0; border-top: 1px solid var(--line); }
+  /* κάτω μενού: το φόντο φτάνει ως το τέλος της οθόνης· κάτω από τα κουμπιά μένει μόνο όσο χρειάζεται
+     για τη γραμμή «σύρε προς τα πάνω» του iPhone (όχι όλο το ύψος της + 6px), ώστε να μη χάνεται χώρος */
+  .side { order: 2; flex-direction: row; padding: 6px max(8px, env(safe-area-inset-right)) max(8px, calc(env(safe-area-inset-bottom) - 14px)) max(8px, env(safe-area-inset-left)); border-right: 0; border-top: 1px solid var(--line); }
   .brand { display: none; }
   #nav { flex-direction: row; justify-content: space-around; }
   #nav button { flex-direction: column; gap: 3px; padding: 7px 4px; flex: 1; }

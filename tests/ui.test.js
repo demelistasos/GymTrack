@@ -362,6 +362,15 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     await wait(page, 200);
     check(await page.evaluate(() => /Θα γυμναστείς σήμερα/.test(document.body.textContent) && !/ξεκουράζεσαι/.test(document.body.textContent) && !/\d+\/1 προπον/.test(document.body.textContent)), `${tag}: χωρίς μέρες: όχι «ξεκουράζεσαι», όχι «2/1»`);
     await shot(page, 'new25-3-noschedule');
+    await page.click('[data-action="days-quick"]'); await wait(page);
+    check(await page.$$eval('#modal .qd-row', e => e.length) === await page.evaluate(() => DB.workouts.length), `${tag}: «Βάλε μέρες» ανοίγει όλες τις προπονήσεις`);
+    await page.click('#modal .qd-row >> nth=0 >> [data-action="qd-toggle"][data-d="1"]'); await wait(page);
+    await page.click('#modal .qd-row >> nth=0 >> [data-action="qd-toggle"][data-d="3"]'); await wait(page);
+    check(await page.evaluate(() => JSON.stringify(DB.workouts[0].days) === '[1,3]' && hasSchedule()), `${tag}: οι μέρες αποθηκεύονται αμέσως (Δευτέρα, Τετάρτη)`);
+    check(await page.$('#modal .qd-row >> nth=0 >> [data-d="1"].on') !== null, `${tag}: το παράθυρο μένει ανοιχτό και δείχνει τις μέρες`);
+    await shot(page, 'new25-4-days');
+    await page.click('#modal [data-action="modal-close"] >> nth=-1'); await wait(page);
+    check(await page.evaluate(() => !/Θα γυμναστείς σήμερα/.test(document.body.textContent)), `${tag}: μετά τις μέρες, η αρχική ξέρει αν έχεις προπόνηση`);
     check(!errors.length, `${tag}: χωρίς σφάλματα${errors.length ? ': ' + errors.join(' | ') : ''}`);
     await page.close();
   }

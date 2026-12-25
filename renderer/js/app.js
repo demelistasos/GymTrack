@@ -134,6 +134,8 @@ const actions = {
   'ex-delete': el => { const id = el.dataset.id; closeModal(); confirmBox('Διαγραφή άσκησης', 'Η άσκηση σβήνεται και φεύγει από όποια προπόνηση την έχει. Οι προπονήσεις που έχεις ήδη κάνει μένουν στο ιστορικό.', 'Διαγραφή', () => { DB.customExercises = DB.customExercises.filter(e => e.id !== id); DB.workouts.forEach(w => { w.items = w.items.filter(i => i.id !== id); }); save(); render(); }); },
   'session-open': el => sessionDetail(el.dataset.id),
   'day-open': el => openDay(el.dataset.date),
+  'days-quick': () => openDaysQuick(),
+  'qd-toggle': el => toggleQuickDay(el.dataset.w, +el.dataset.d),
   'past-new': el => { closeModal(); openPastChooser(el.dataset.date); },
   'past-pick': el => newPastSession(el.dataset.id),
   'session-edit': el => { const id = el.dataset.id; closeModal(); editSession(id); },
