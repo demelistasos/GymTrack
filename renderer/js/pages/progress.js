@@ -3,6 +3,7 @@
 
 let progEx = null;
 
+let progMode = 'max';   // Δύναμη: 'max' (μέγιστα κιλά) ή '1rm' (εκτίμηση 1 επανάληψης)
 function pageProgress() {
   const body = [...DB.body].sort((a, b) => a.date.localeCompare(b.date));
   const wts = body.filter(b => b.weight).map(b => ({ x: b.date, y: b.weight }));
@@ -12,7 +13,7 @@ function pageProgress() {
   const byEx = new Map();   // id → Map(ημέρα → μέγιστα κιλά)
   for (const s of DB.sessions) for (const e of s.ex) {
     const def = exById(e.id); if (!def || def.kind !== 'weight') continue;
-    const mx = Math.max(0, ...doneSets(e).map(st => num(st.kg) || 0)); if (!mx) continue;
+    const mx = Math.max(0, ...doneSets(e).map(st => progMode === '1rm' ? e1rm(st.kg, st.reps) : (num(st.kg) || 0))); if (!mx) continue;
     if (!byEx.has(e.id)) byEx.set(e.id, new Map());
     const m = byEx.get(e.id); m.set(s.date, Math.max(m.get(s.date) || 0, mx));
   }
@@ -31,12 +32,16 @@ function pageProgress() {
         <p class="muted small">Η μεζούρα δείχνει την κοιλιά καλύτερα από τη ζυγαριά.</p></div>
       <div class="card"><div class="card-head"><h3>Δύναμη</h3>
         ${weighted.length ? `<select data-field="prog-ex" aria-label="Άσκηση">${weighted.map(e => `<option value="${e.id}" ${e.id === progEx ? 'selected' : ''}>${esc(e.name.split(' (')[0])} (${e.n})</option>`).join('')}</select>` : ''}</div>
-        ${weighted.length ? `${lineChart(strength, { unit: 'kg', color: 'var(--kcal)' })}<p class="muted small">Τα περισσότερα κιλά που σήκωσες σε κάθε προπόνηση. Στη λίστα είναι μόνο οι ασκήσεις που έχεις κάνει με κιλά τουλάχιστον 2 φορές (σε παρένθεση πόσες).</p>`
+        ${weighted.length ? `<div class="seg small prog-mode">${[['max', 'Μέγιστα κιλά'], ['1rm', 'Εκτίμηση 1RM']].map(([v, l]) => `<button class="${progMode === v ? 'on' : ''}" data-action="prog-mode" data-v="${v}">${l}</button>`).join('')}</div>
+          ${lineChart(strength, { unit: 'kg', color: progMode === '1rm' ? 'var(--protein)' : 'var(--kcal)' })}
+          <p class="muted small">${progMode === '1rm'
+            ? 'Πόσα κιλά θα σήκωνες για 1 επανάληψη, με βάση κιλά και επαναλήψεις κάθε σετ (τύπος Epley, σετ έως 12 επαναλήψεις). Ανεβαίνει και όταν κάνεις περισσότερες επαναλήψεις με τα ίδια κιλά.'
+            : 'Τα περισσότερα κιλά που σήκωσες σε κάθε προπόνηση.'} Στη λίστα είναι μόνο οι ασκήσεις που έχεις κάνει με κιλά τουλάχιστον 2 φορές (σε παρένθεση πόσες).</p>`
           : `<div class="chart-empty">Θα δεις γράφημα μόλις κάνεις μια άσκηση με κιλά τουλάχιστον 2 φορές.</div>`}</div>
       ${weekSummaryCard(weekStart(today()), 'Αυτή η εβδομάδα')}
       <div class="card"><div class="card-head"><h3>Συνέπεια</h3><span class="muted small">προπονήσεις / εβδομάδα</span></div>
         ${barChart(weeks.map(w => ({ v: weekSessions(w).length, label: shortDate(w), title: `Εβδομάδα από ${shortDate(w)}` })), { goal: weekGoal() })}
-        <p class="muted small">Στόχος: ${weekGoal()} τη βδομάδα. Η συνέπεια μετράει περισσότερο από όλα.</p></div>
+        <p class="muted small">${hasSchedule() ? `Στόχος: ${weekGoal()} τη βδομάδα.` : 'Βάλε μέρες στις προπονήσεις σου για να έχεις στόχο.'} Η συνέπεια μετράει περισσότερο από όλα.</p></div>
     </div>
     <div class="card"><div class="card-head"><h3>Μετρήσεις</h3></div>
       ${body.length ? `<table class="tbl"><thead><tr><th>Ημερομηνία</th><th>Κιλά</th><th>Μέση</th><th></th></tr></thead><tbody>

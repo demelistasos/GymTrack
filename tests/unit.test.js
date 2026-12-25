@@ -16,7 +16,7 @@ function loadCore() {
   ctx.window.addEventListener = () => {}; ctx.addEventListener = () => {};
   vm.createContext(ctx);
   const src = ['defaults.js', 'core.js'].map(f => fs.readFileSync(path.join(__dirname, '..', 'renderer', 'js', f), 'utf8').replace(/^'use strict';/, '')).join('\n');
-  vm.runInContext(src + '\n;this.__x = { freshData, normalize, targets, bmr, suggestion, weekSummary, setDB: d => { DB = d; }, dayTotals, addDays, weekStart, streakWeeks, EXERCISES, TEMPLATES, itemDef };', ctx, { filename: 'renderer' });
+  vm.runInContext(src + '\n;this.__x = { freshData, normalize, targets, bmr, suggestion, weekSummary, e1rm, warmupFor, restFor, sessionsCSV, hasSchedule, setDB: d => { DB = d; }, dayTotals, addDays, weekStart, streakWeeks, EXERCISES, TEMPLATES, itemDef };', ctx, { filename: 'renderer' });
   return ctx.__x;
 }
 
@@ -101,6 +101,30 @@ function loadCore() {
     assert.strictEqual(w.n, 2); assert.strictEqual(w.prevN, 1);
     assert.strictEqual(w.vol, 42.5 * 16 + 30 * 16 + 27.5 * 16); assert.strictEqual(w.prevVol, 40 * 16 + 30 * 16);
     assert.strictEqual(JSON.stringify(w.prs), JSON.stringify(['Καθίσματα 42,5 kg'])); assert.strictEqual(w.ups.length, 0);
+  });
+  await t('1RM, ζέσταμα, ξεκούραση ανά άσκηση, superset στο πρόγραμμα', () => {
+    assert.strictEqual(C.e1rm(100, 1), 100); assert.strictEqual(C.e1rm(60, 10), 80); assert.strictEqual(C.e1rm(60, 15), 0); assert.strictEqual(C.e1rm(0, 5), 0);
+    const d = C.freshData(); C.setDB(d);
+    assert.strictEqual(JSON.stringify(C.warmupFor('squat', 60)), JSON.stringify([{ kg: 30, reps: 10 }, { kg: 42.5, reps: 5 }]));
+    assert.strictEqual(C.warmupFor('squat', 15).length, 0, 'ελαφριά άσκηση: χωρίς ζέσταμα');
+    d.exStep = { squat: 5 }; assert.strictEqual(JSON.stringify(C.warmupFor('squat', 60)), JSON.stringify([{ kg: 30, reps: 10 }, { kg: 40, reps: 5 }]));
+    d.program.rest = 90; assert.strictEqual(C.restFor('squat'), 90); d.exRest = { squat: 180 }; assert.strictEqual(C.restFor('squat'), 180);
+    const n = C.normalize({ exRest: { squat: 180, bench: 5, row: '120' }, workouts: [{ id: 'w1', name: 'A', days: [], items: [{ id: 'bench', sets: 3, reps: 8, ss: 'g1' }, { id: 'row', sets: 3, reps: 8, ss: 'g1' }, { id: 'curl', sets: 3, reps: 10 }] }] });
+    assert.strictEqual(JSON.stringify(n.exRest), JSON.stringify({ squat: 180, row: 120 }));
+    assert.strictEqual(n.workouts[0].items[0].ss, 'g1'); assert.strictEqual(n.workouts[0].items[2].ss, undefined);
+  });
+  await t('εξαγωγή για Excel: μία γραμμή ανά σετ, ελληνικά δεκαδικά, «;»', () => {
+    const d = C.freshData(); C.setDB(d);
+    d.sessions.push({ id: 'x', date: '2026-12-21', name: 'Upper; A', start: 0, end: 3600000, ex: [{ id: 'bench', name: 'Πάγκος', kind: 'weight', sets: [{ kg: 42.5, reps: 8, done: true }, { kg: 45, reps: 6, done: true }, { kg: 50, reps: 1, done: false }] }] });
+    const lines = C.sessionsCSV().split('\r\n');
+    assert.strictEqual(lines.length, 3);
+    assert.ok(lines[0].startsWith('Ημερομηνία;Προπόνηση;Άσκηση;Σετ;Κιλά;Επαναλήψεις'));
+    assert.strictEqual(lines[1], '21/12/2026;"Upper; A";Πάγκος;1;42,5;8;340;53,8;60');
+  });
+  await t('χωρίς μέρες στις προπονήσεις δεν υπάρχει «πρόγραμμα»', () => {
+    const d = C.freshData(); C.setDB(d);
+    d.workouts.forEach(w => { w.days = []; }); assert.strictEqual(C.hasSchedule(), false);
+    d.workouts[0].days = [1]; assert.strictEqual(C.hasSchedule(), true);
   });
   await t('σύνολα ημέρας με μερίδες', () => {
     const d = C.freshData(); C.setDB(d);

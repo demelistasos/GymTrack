@@ -145,6 +145,12 @@ b { font-weight: 700; }
 button.cal-day:active { transform: scale(.94); }
 .icon-btn[disabled] { opacity: .3; pointer-events: none; }
 .week-sum em { font-style: normal; font-weight: 700; }
+.hint.warmup { color: var(--text); font-weight: 500; }
+.hint.warmup .ic { color: var(--kcal); }
+.ss-pill { align-self: flex-start; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.set-card.in-ss { border-left: 3px solid var(--accent); }
+.set-card.ss-next { margin-bottom: -6px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+.prog-mode { margin-bottom: 4px; }
 .src-usda { color: var(--protein); font-weight: 700; letter-spacing: .02em; }
 .week-sum .vd-up { color: var(--accent); }
 .week-sum .vd-down { color: var(--warn); }

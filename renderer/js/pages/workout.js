@@ -21,7 +21,7 @@ function pageWorkout() {
   const title = { plans: 'Οι προπονήσεις σου', library: 'Ασκήσεις', history: 'Ιστορικό' }[workoutTab];
   const btn = workoutTab === 'plans' ? `<button class="btn primary" data-action="workout-new">${icon('plus')} Νέα προπόνηση</button>`
     : workoutTab === 'library' ? `<button class="btn primary" data-action="ex-edit" data-id="">${icon('plus')} Δική μου άσκηση</button>`
-    : `<button class="btn primary" data-action="past-new" data-date="">${icon('plus')} Ξέχασα μία</button>`;
+    : `<div class="row gap"><button class="btn ghost" data-action="csv-export" aria-label="Εξαγωγή για Excel">${icon('folder')} Excel</button><button class="btn primary" data-action="past-new" data-date="">${icon('plus')} Ξέχασα μία</button></div>`;
   return `<header class="page-head"><div><p class="eyebrow">Προπόνηση</p><h1>${title}</h1></div>${btn}</header>
     <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${workoutTab === k ? 'on' : ''}" data-action="workout-tab" data-k="${k}">${l}</button>`).join('')}</div>
     ${workoutTab === 'plans' ? plansView() : workoutTab === 'library' ? libraryView() : historyView()}`;
@@ -106,7 +106,7 @@ function saveWorkout() {
   const name = (w.name || '').trim();
   if (!name) { toast('Δώσε έναν τίτλο στην προπόνηση.', 'bad'); const i = $('[data-field="w-name"]'); if (i) i.focus(); return; }
   if (!w.items.length) { toast('Πρόσθεσε τουλάχιστον μία άσκηση.', 'bad'); return; }
-  const clean = { id: w.id, name, days: [...w.days].sort(), items: w.items.map(i => ({ id: i.id, sets: i.sets, reps: i.reps })) };
+  const clean = { id: w.id, name, days: [...w.days].sort(), items: w.items.map(i => ({ id: i.id, sets: i.sets, reps: i.reps, ...(i.ss ? { ss: i.ss } : {}) })) };
   const idx = DB.workouts.findIndex(x => x.id === w.id);
   if (idx >= 0) DB.workouts[idx] = clean; else DB.workouts.push(clean);
   save(); closeModal(); render(); toast(`${icon('check')} Η προπόνηση «${esc(name)}» αποθηκεύτηκε`);
@@ -340,7 +340,7 @@ function sessionEx(it) {
   // κάθε σετ: τα κιλά από την πρόταση (όλα +2,5 ή όλα ίδια), οι επαναλήψεις = ο στόχος σου
   const e = itemDef(it), sg = suggestion(e);
   const pick = (arr, i) => arr && arr.length ? arr[Math.min(i, arr.length - 1)] : null;
-  return { id: e.id, name: e.name, kind: e.kind, target: { sets: e.sets, reps: e.reps },
+  return { id: e.id, name: e.name, kind: e.kind, target: { sets: e.sets, reps: e.reps }, ss: it.ss || null,
     sets: Array.from({ length: e.sets }, (_, i) => {
       const kg = e.kind === 'weight' && sg ? pick(sg.kgs, i) : '';
       return { kg: kg ?? '', plan: kg ?? '', reps: e.reps, done: false };
@@ -377,11 +377,16 @@ function activeSession() {
       const last = lastFor(e.id), sg = e.kind === 'weight' ? suggestion({ ...e, ...e.target }) : null;
       const complete = e.sets.length && e.sets.every(s => s.done);
       const w = e.kind === 'weight';
-      return `<div class="card set-card ${complete ? 'complete' : ''}">
+      const ssAll = e.ss ? a.ex.filter(x => x.ss === e.ss) : [], ssMembers = ssAll.length > 1 ? ssAll : [], ssPos = ssMembers.indexOf(e);
+      const ssTag = ssMembers.length ? `<span class="pill ss-pill">${icon('bolt')} Superset ${ssPos + 1}/${ssMembers.length}</span>` : '';
+      const wu = e.kind === 'weight' && !doneSets(e).length ? warmupFor(e.id, e.sets[0] && e.sets[0].kg) : [];
+      return `<div class="card set-card ${complete ? 'complete' : ''} ${ssMembers.length ? 'in-ss' : ''} ${ssMembers.length && ssPos < ssMembers.length - 1 ? 'ss-next' : ''}">
+        ${ssTag}
         <div class="card-head"><div><h3>${esc(e.name)}</h3>
           <p class="muted small"><button type="button" class="link-btn" data-action="target-edit" data-ei="${ei}" aria-label="Άλλαξε τον στόχο">Στόχος ${e.target.sets} × ${e.target.reps} ${repUnit(e)} ${icon('edit')}</button>${last ? ` · προηγούμενη: ${esc(last.sets.map(s => w ? `${fmt(num(s.kg), 1)}×${s.reps}` : s.reps).join(', '))}` : ''}</p></div>
           ${complete ? `<span class="pill ok">${icon('check')}</span>` : `<button class="icon-btn sm" data-action="tip-toggle" data-id="${esc(e.id)}" aria-label="Πώς γίνεται">${icon('info')}</button>`}</div>
         ${openTips.has(e.id) && exById(e.id) && exById(e.id).tip ? `<p class="tip">${esc(exById(e.id).tip)}</p>` : ''}
+        ${wu.length ? `<p class="hint warmup">${icon('bolt')} <span><b>Ζέσταμα πριν το 1ο σετ:</b> ${wu.map(w => `${fmt(w.kg, 1)} kg × ${w.reps}`).join(', ')} <span class="muted">(δεν μετράνε στα σετ)</span></span></p>` : ''}
         ${sg ? `<p class="hint ${sg.up ? 'up' : sg.down ? 'down' : ''}">${icon(sg.up ? 'up' : sg.down ? 'down' : 'info')} <span>${esc(sg.text)}<br><span class="muted">${esc(sg.total)}</span></span></p>` : ''}
         <div class="sets">
           <div class="set-row head ${w ? 'w' : ''}"><span>Σετ</span>${w ? '<span>kg</span>' : ''}<span>${repUnit(e)}</span><span></span></div>
@@ -392,7 +397,8 @@ function activeSession() {
             <button class="check-btn ${s.done ? 'on' : ''}" data-action="set-done" data-ei="${ei}" data-si="${si}" aria-label="Έγινε">${icon('check')}</button>
           </div>`).join('')}
         </div>
-        <div class="row gap"><button class="btn small ghost" data-action="set-add" data-ei="${ei}">${icon('plus')} Σετ</button>${e.sets.length > 1 ? `<button class="btn small ghost" data-action="set-remove" data-ei="${ei}">${icon('minus')} Σετ</button>` : ''}
+        <div class="row gap wrap"><button class="btn small ghost" data-action="set-add" data-ei="${ei}">${icon('plus')} Σετ</button>${e.sets.length > 1 ? `<button class="btn small ghost" data-action="set-remove" data-ei="${ei}">${icon('minus')} Σετ</button>` : ''}
+          ${ei < a.ex.length - 1 ? `<button class="btn small ghost" data-action="ss-toggle" data-ei="${ei}" aria-label="${e.ss && e.ss === a.ex[ei + 1].ss ? 'Χώρισε από την επόμενη' : 'Superset με την επόμενη'}">${icon('bolt')} ${e.ss && e.ss === a.ex[ei + 1].ss ? 'Χώρισε' : 'Superset'}</button>` : ''}
           ${!doneSets(e).length ? `<button class="btn small ghost push-right" data-action="session-remove-ex" data-ei="${ei}">${icon('x')} Αφαίρεση</button>` : ''}</div>
       </div>`;
     }).join('')}</div>
@@ -414,7 +420,11 @@ function setDone(ei, si) {
       toast(`${icon('trophy')} Νέο ρεκόρ! ${fmt(k, 1)} kg στο «${esc(e.name.split(' (')[0])}» (πριν: ${fmt(best, 1)})`);
       try { navigator.vibrate && navigator.vibrate([60, 40, 60]); } catch { }
     }
-    startRest(DB.program.rest || 90);
+    // superset: ξεκούραση μόνο μετά την τελευταία άσκηση της ομάδας, αλλιώς πας κατευθείαν στην επόμενη
+    const g0 = e.ss ? DB.active.ex.map((x, i) => ({ x, i })).filter(o => o.x.ss === e.ss) : [], grp = g0.length > 1 ? g0 : [];
+    const nextInGroup = grp.find(o => o.i > ei);
+    if (nextInGroup) toast(`${icon('right')} Superset: τώρα «${esc(nextInGroup.x.name.split(' (')[0])}», χωρίς ξεκούραση`, 'accent');
+    else startRest(grp.length ? Math.max(...grp.map(o => restFor(o.x.id))) : restFor(e.id));
   } else s.pr = false;
   save(); render();
 }
@@ -424,14 +434,44 @@ let targetEi = null;
 function openTarget(ei) {
   targetEi = ei; const e = DB.active.ex[ei];
   const step = kgStepFor(e.id);
-  openModal('Στόχος και κιλά', `
+  openModal('Στόχος, κιλά και ξεκούραση', `
     <p class="muted">${esc(e.name)}: πόσες επαναλήψεις θέλεις σε κάθε σετ. Αν τις βγάλεις σε όλα τα σετ, την επόμενη φορά ανεβαίνει +${fmt(step, 1)} kg.</p>
     ${e.kind === 'weight' ? `<p class="small"><b>Βήμα κιλών</b> <span class="muted">(το μικρότερο που ανεβαίνει το μηχάνημα ή οι αλτήρες)</span></p>
     <div class="chips">${STEPS.map(v => `<button class="chip ${step === v ? 'on' : ''}" data-action="step-set" data-v="${v}">${fmt(v, 1)} kg</button>`).join('')}</div>
-    <p class="small"><b>Επαναλήψεις</b></p>` : ''}
+    ` : ''}
+    <p class="small"><b>Ξεκούραση μετά από κάθε σετ</b></p>
+    <div class="chips">${RESTS.map(v => `<button class="chip ${restFor(e.id) === v ? 'on' : ''}" data-action="rest-set" data-v="${v}">${restLabel(v)}</button>`).join('')}</div>
+    <p class="small"><b>Επαναλήψεις</b></p>
     <div class="chips">${[5, 6, 8, 10, 12, 15].map(v => `<button class="chip ${e.target.reps === v ? 'on' : ''}" data-action="target-set" data-v="${v}">${v}</button>`).join('')}</div>
     <div class="form"><label>Άλλο<input data-field="target-reps" inputmode="numeric" value="${e.target.reps}"></label></div>
     <div class="row gap end"><button class="btn ghost" data-action="modal-close">Άκυρο</button><button class="btn primary" data-action="target-save">Αποθήκευση</button></div>`);
+}
+function saveRest(v) {
+  const e = DB.active && DB.active.ex[targetEi]; if (!e || !RESTS.includes(v)) return;
+  if (v === ((DB.program && DB.program.rest) || 90)) delete DB.exRest[e.id]; else DB.exRest[e.id] = v;
+  save(); render(); openTarget(targetEi); toast(`${icon('check')} Ξεκούραση ${restLabel(v)} για «${esc(e.name.split(' (')[0])}»`);
+}
+const restLabel = v => v % 60 ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : `${v / 60}′`;
+// superset: ενώνει την άσκηση με την επόμενη (ή τις χωρίζει). Μένει και στο πρόγραμμα.
+function toggleSuperset(ei) {
+  const ex = DB.active.ex, a = ex[ei], b = ex[ei + 1]; if (!a || !b) return;
+  const w = DB.active.wid && workoutById(DB.active.wid);
+  const setProg = (id, v) => { const it = w && w.items.find(x => x.id === id); if (it) { if (v) it.ss = v; else delete it.ss; } };
+  if (a.ss && a.ss === b.ss) {
+    const g = a.ss, members = ex.filter(x => x.ss === g), idx = members.indexOf(b);
+    // χωρίζει στο σημείο ανάμεσα στις δύο· όποια πλευρά μείνει με μία άσκηση, παύει να είναι superset
+    const left = members.slice(0, idx), right = members.slice(idx);
+    const g2 = 'g' + uid();
+    right.forEach(x => { x.ss = right.length > 1 ? g2 : null; setProg(x.id, x.ss); });
+    if (left.length < 2) left.forEach(x => { x.ss = null; setProg(x.id, null); });
+    toast('Το superset χωρίστηκε');
+  } else {
+    const g = a.ss || ('g' + uid());
+    if (b.ss) ex.filter(x => x.ss === b.ss).forEach(x => { x.ss = g; setProg(x.id, g); });
+    a.ss = g; b.ss = g; setProg(a.id, g); setProg(b.id, g);
+    toast(`${icon('check')} Superset: «${esc(a.name.split(' (')[0])}» + «${esc(b.name.split(' (')[0])}»`);
+  }
+  save(); render();
 }
 function saveStep(v) {
   const e = DB.active && DB.active.ex[targetEi]; if (!e || !STEPS.includes(v)) return;

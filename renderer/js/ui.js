@@ -137,3 +137,21 @@ function weekSummaryCard(ws, title) {
     ${!w.prs.length && !w.ups.length ? '<p class="muted small">Αυτή την εβδομάδα δεν ανέβηκαν κιλά. Αν βγάλεις όλα τα σετ, την επόμενη φορά ανεβαίνουν.</p>' : ''}
   </div>`;
 }
+
+// εξαγωγή όλων των προπονήσεων για Excel (στο κινητό: Κοινοποίηση → Αποθήκευση στα Αρχεία / αποστολή)
+async function exportCSV() {
+  if (!DB.sessions.length) { toast('Δεν υπάρχουν ακόμα προπονήσεις για εξαγωγή.', 'bad'); return; }
+  const name = `GymTrack-προπονήσεις-${today()}.csv`, text = sessionsCSV();
+  if (typeof isApp === 'function' && isApp() && window.gymtrack && window.gymtrack.saveAs) {
+    const r = await window.gymtrack.saveAs(text, name, 'csv'); if (r && r.ok) toast(`${icon('check')} Αποθηκεύτηκε για Excel`); return;
+  }
+  const file = new File(['\uFEFF' + text], name, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Προπονήσεις GymTrack' }); toast(`${icon('check')} Έτοιμο για Excel`); }
+    catch (e) { if (e && e.name !== 'AbortError') toast('Δεν έγινε η εξαγωγή.', 'bad'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`${icon('check')} Κατέβηκε το ${esc(name)}`);
+}

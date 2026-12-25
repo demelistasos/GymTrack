@@ -42,6 +42,7 @@ function freshData() {
     body: [],              // ζυγίσεις { date, weight, waist }
     shop: DEFAULT_SHOP.map(([name, cat]) => ({ id: uid(), name, cat, done: false })),
     exStep: {},           // βήμα κιλών ανά άσκηση (αν λείπει: 2,5 kg)
+    exRest: {},           // ξεκούραση ανά άσκηση σε δευτερόλεπτα (αν λείπει: του προγράμματος)
     settings: { theme: 'auto', themeV: 2, waterGoal: 8 }
   };
 }
@@ -71,7 +72,7 @@ function normalize(d) {
   out.workouts = out.workouts.filter(w => w && typeof w === 'object').map(w => ({
     id: w.id || 'w' + uid(), name: String(w.name || 'Προπόνηση'),
     days: Array.isArray(w.days) ? w.days.filter(x => x >= 0 && x <= 6) : [],
-    items: Array.isArray(w.items) ? w.items.filter(i => i && i.id).map(i => ({ id: i.id, sets: Math.max(1, +i.sets || 3), reps: Math.max(1, +i.reps || 10) })) : []
+    items: Array.isArray(w.items) ? w.items.filter(i => i && i.id).map(i => ({ id: i.id, sets: Math.max(1, +i.sets || 3), reps: Math.max(1, +i.reps || 10), ...(typeof i.ss === 'string' && i.ss ? { ss: i.ss } : {}) })) : []
   }));
   out.settings = { ...f.settings, ...(d.settings || {}) };
   // 23/12: το θέμα γίνεται «Αυτόματο» (ακολουθεί το iPhone) μία φορά, μετά διαλέγεις ελεύθερα
@@ -79,6 +80,8 @@ function normalize(d) {
   if (!['auto', 'dark', 'light'].includes(out.settings.theme)) out.settings.theme = 'auto';
   out.exStep = {};
   if (d.exStep && typeof d.exStep === 'object') for (const [k, v] of Object.entries(d.exStep)) if ([1, 2, 2.5, 5].includes(+v)) out.exStep[k] = +v;
+  out.exRest = {};
+  if (d.exRest && typeof d.exRest === 'object') for (const [k, v] of Object.entries(d.exRest)) if (+v >= 15 && +v <= 600) out.exRest[k] = Math.round(+v);
   for (const k of ['sessions', 'myFoods', 'body', 'shop']) if (!Array.isArray(out[k])) out[k] = f[k];
   for (const k of ['food', 'water']) if (!out[k] || typeof out[k] !== 'object' || Array.isArray(out[k])) out[k] = {};
   out.version = VERSION;
@@ -165,6 +168,8 @@ const workoutById = id => DB.workouts.find(w => w.id === id) || null;
 const workoutsFor = (k = today()) => DB.workouts.filter(w => w.days.includes(parseKey(k).getDay()));
 // πόσες προπονήσεις την εβδομάδα (οι διαφορετικές μέρες του προγράμματος)
 const weekGoal = () => Math.max(1, new Set(DB.workouts.flatMap(w => w.days)).size);
+// έχει βάλει μέρες σε κάποια προπόνηση; (αλλιώς δεν ξέρουμε ποιες μέρες είναι προπόνηση και ποιες ξεκούραση)
+const hasSchedule = () => DB.workouts.some(w => w.days && w.days.length);
 const doneSets = ex => (ex.sets || []).filter(s => s.done);
 function sessionVolume(s) {
   let v = 0;
@@ -227,6 +232,36 @@ function suggestion(ex) {
     : down ? `${STUCK} φορές στη σειρά δεν βγήκαν όλα τα σετ. Κατέβα ${fmt(step, 1)} kg για να ξαναπάρεις φόρα: ${list} kg.`
     : `Δεν βγήκαν όλα τα σετ (${last.sets.map(s => num(s.reps) || 0).join(', ')} από ${ex.reps}). Μείνε στα ίδια κιλά: ${list} kg.`;
   return { up: all, down, all, kgs, kg: kgs[0], step, text, total };
+}
+// ---------- ξεκούραση, ζέσταμα, 1RM ----------
+const RESTS = [60, 90, 120, 180, 240];
+const restFor = id => (DB.exRest && DB.exRest[id]) || (DB.program && DB.program.rest) || 90;
+// ζέσταμα πριν από βαριά άσκηση: 1 σετ στο ~50% και 1 στο ~70% των κιλών του πρώτου σετ, στρογγυλεμένα στο βήμα
+function warmupFor(id, kg) {
+  kg = num(kg) || 0; if (kg < 20) return [];
+  const step = kgStepFor(id), r = v => Math.max(step, Math.round(v / step) * step);
+  const out = [{ kg: r(kg * 0.5), reps: 10 }, { kg: r(kg * 0.7), reps: 5 }];
+  return out.filter((w, i) => w.kg < kg && (i === 0 || w.kg > out[0].kg));
+}
+// εκτίμηση μέγιστης δύναμης (1 επανάληψη), τύπος Epley: κιλά × (1 + επαναλήψεις / 30). Μόνο για 1–12 επαναλήψεις.
+function e1rm(kg, reps) {
+  kg = num(kg) || 0; reps = num(reps) || 0;
+  if (!kg || reps < 1 || reps > 12) return 0;
+  return reps === 1 ? kg : round(kg * (1 + reps / 30), 1);
+}
+// ---------- εξαγωγή για Excel (CSV με «;», όπως το θέλει το ελληνικό Excel) ----------
+function sessionsCSV() {
+  const q = v => { const t = String(v ?? ''); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const n = v => v == null || v === '' ? '' : String(v).replace('.', ',');
+  const rows = [['Ημερομηνία', 'Προπόνηση', 'Άσκηση', 'Σετ', 'Κιλά', 'Επαναλήψεις', 'Κιλά × επαναλήψεις', 'Εκτίμηση 1RM', 'Διάρκεια (λεπτά)']];
+  for (const s of [...DB.sessions].sort((a, b) => a.date.localeCompare(b.date) || (a.start || 0) - (b.start || 0))) {
+    const mins = Math.max(1, Math.round(((s.end || 0) - (s.start || 0)) / 60000));
+    for (const e of s.ex) doneSets(e).forEach((st, i) => {
+      const kg = num(st.kg), reps = num(st.reps);
+      rows.push([s.date.split('-').reverse().join('/'), s.name || '', e.name || (exById(e.id) || {}).name || e.id, i + 1, n(kg), n(reps), kg && reps ? n(round(kg * reps, 1)) : '', n(e1rm(kg, reps) || ''), mins]);
+    });
+  }
+  return rows.map(r => r.map(q).join(';')).join('\r\n');
 }
 // ---------- σύνοψη εβδομάδας ----------
 // προπονήσεις, συνολικά κιλά (κιλά × επαναλήψεις), ασκήσεις που ανέβηκαν και ρεκόρ, σε σχέση με την προηγούμενη εβδομάδα

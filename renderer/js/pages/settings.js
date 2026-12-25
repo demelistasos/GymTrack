@@ -40,6 +40,10 @@ function pageSettings() {
           <p class="small">Τελευταίο αντίγραφο: <b>${DB.settings.lastBackup ? esc(shortDate(DB.settings.lastBackup)) : 'κανένα ακόμα'}</b></p>
           <div class="row gap wrap"><button class="btn small primary" data-action="web-export">Αντίγραφο τώρα</button><button class="btn small ghost" data-action="web-import">Επαναφορά από αντίγραφο</button></div>`}
       </div>
+      <div class="card"><h3>Εξαγωγή για Excel</h3>
+        <p class="muted small">Όλες οι προπονήσεις σου, σετ-σετ (μέρα, άσκηση, κιλά, επαναλήψεις, 1RM), σε αρχείο που ανοίγει στο Excel ή στο Numbers.</p>
+        <div class="row gap wrap"><button class="btn small ghost" data-action="csv-export">${icon('folder')} Εξαγωγή προπονήσεων</button></div>
+      </div>
       <div class="card"><h3>Έκδοση</h3>
         <p><b>GymTrack ${esc(appInfo ? appInfo.version : isWeb() ? webVersion() : '')}</b>${isWeb() ? ` <span class="muted small">· για κινητό${isStandalone() ? '' : ' (στον browser)'}</span>` : ''}</p>
         <p class="muted small" id="upd-msg"></p>

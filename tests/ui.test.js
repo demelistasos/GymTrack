@@ -312,6 +312,59 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     check(!errors.length, `${tag}: χωρίς σφάλματα${errors.length ? ': ' + errors.join(' | ') : ''}`);
     await page.close();
   }
+  // νέα 25/12: ξεκούραση ανά άσκηση, ζέσταμα, superset, 1RM, Excel, χωρίς μέρες, τρόφιμα
+  {
+    const tag = 'νέα 25/12';
+    console.log('▶ ' + tag);
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url);
+    await page.evaluate(d => { localStorage.clear(); localStorage.setItem('gymtrack-data', d); }, JSON.stringify(makeFixture()));
+    await page.reload(); await wait(page, 300);
+    // τρόφιμα
+    check(await page.evaluate(() => DEFAULT_FOODS.length >= 100 && new Set(DEFAULT_FOODS.map(f => f.id)).size === DEFAULT_FOODS.length && DEFAULT_FOODS.filter(f => f.src === 'usda').length >= 50), `${tag}: πάνω από 100 τρόφιμα, χωρίς διπλά, τα μισά με USDA`);
+    // προπόνηση
+    await page.click('#nav button[data-page="workout"]'); await wait(page);
+    await page.click('.plan-card >> nth=0 >> [data-action="workout-start"]'); await wait(page);
+    check(await page.$('.set-card:nth-child(2) .hint.warmup') !== null, `${tag}: πρόταση ζεστάματος στη βαριά άσκηση`);
+    await page.click('[data-action="target-edit"][data-ei="1"]'); await wait(page);
+    await page.click('#modal [data-action="rest-set"][data-v="180"]'); await wait(page);
+    check(await page.evaluate(() => DB.exRest[DB.active.ex[1].id] === 180), `${tag}: ξεκούραση 3′ για την άσκηση`);
+    await page.click('#modal .sheet-head [data-action="modal-close"]'); await wait(page);
+    await page.click('[data-action="set-done"][data-ei="1"][data-si="0"]'); await wait(page);
+    check(await page.evaluate(() => restTotal === 180), `${tag}: το χρονόμετρο ξεκινάει από 3′ σε αυτή την άσκηση`);
+    await page.evaluate(() => { restEnd = null; tick(); });
+    // superset ασκήσεων 2 και 3
+    await page.click('[data-action="ss-toggle"][data-ei="2"]'); await wait(page);
+    check(await page.evaluate(() => { const a = DB.active.ex, w = workoutById(DB.active.wid); return a[2].ss && a[2].ss === a[3].ss && w.items.find(i => i.id === a[2].id).ss === a[2].ss; }), `${tag}: superset ενώνει 2 ασκήσεις και μένει στο πρόγραμμα`);
+    check(await page.$$eval('.set-card.in-ss', e => e.length) === 2 && await page.$('.ss-pill') !== null, `${tag}: οι κάρτες του superset φαίνονται ενωμένες`);
+    await shot(page, 'new25-1-superset');
+    await page.click('[data-action="set-done"][data-ei="2"][data-si="0"]'); await wait(page);
+    check(await page.evaluate(() => !restEnd), `${tag}: μετά την 1η άσκηση του superset, χωρίς ξεκούραση`);
+    await page.click('[data-action="set-done"][data-ei="3"][data-si="0"]'); await wait(page);
+    check(await page.evaluate(() => !!restEnd), `${tag}: μετά τη 2η άσκηση του superset, ξεκούραση`);
+    await page.evaluate(() => { restEnd = null; tick(); });
+    await page.click('[data-action="ss-toggle"][data-ei="2"]'); await wait(page);
+    check(await page.evaluate(() => !DB.active.ex[2].ss && !DB.active.ex[3].ss), `${tag}: το superset χωρίζει`);
+    // 1RM
+    await page.click('#nav button[data-page="progress"]'); await wait(page);
+    const maxPts = await page.evaluate(() => document.querySelectorAll('.card svg circle').length);
+    await page.click('[data-action="prog-mode"][data-v="1rm"]'); await wait(page);
+    check(await page.$('[data-action="prog-mode"][data-v="1rm"].on') !== null && await page.evaluate(() => /Epley/.test(document.body.textContent)), `${tag}: γράφημα εκτίμησης 1RM`);
+    await shot(page, 'new25-2-1rm');
+    // Excel
+    check(await page.evaluate(() => sessionsCSV().split('\r\n').length > 10), `${tag}: εξαγωγή για Excel με όλα τα σετ`);
+    await page.click('#nav button[data-page="settings"]'); await wait(page);
+    check(await page.$('[data-action="csv-export"]') !== null, `${tag}: κουμπί «Εξαγωγή προπονήσεων» στις Ρυθμίσεις`);
+    // χωρίς μέρες στις προπονήσεις
+    await page.evaluate(() => { DB.active = null; DB.workouts.forEach(w => { w.days = []; }); save(); go('today'); });
+    await wait(page, 200);
+    check(await page.evaluate(() => /Θα γυμναστείς σήμερα/.test(document.body.textContent) && !/ξεκουράζεσαι/.test(document.body.textContent) && !/\d+\/1 προπον/.test(document.body.textContent)), `${tag}: χωρίς μέρες: όχι «ξεκουράζεσαι», όχι «2/1»`);
+    await shot(page, 'new25-3-noschedule');
+    check(!errors.length, `${tag}: χωρίς σφάλματα${errors.length ? ': ' + errors.join(' | ') : ''}`);
+    await page.close();
+  }
   // πρώτη φορά, χωρίς δεδομένα
   {
     const tag = 'πρώτη φορά';

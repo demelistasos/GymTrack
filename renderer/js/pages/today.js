@@ -69,6 +69,20 @@ function pageToday() {
             : ''}
         </div>
       </div>`;
+  } else if (!hasSchedule()) {
+    // δεν έχει βάλει μέρες στις προπονήσεις: δεν λέμε «ξεκουράζεσαι», σε αφήνουμε να διαλέξεις
+    workoutCard = `
+      <div class="card hero">
+        <div class="hero-top">
+          <span class="pill accent">${icon('workout')} Προπόνηση</span>
+        </div>
+        <h2>Θα γυμναστείς σήμερα;</h2>
+        <p class="muted">Διάλεξε ποια προπόνηση θα κάνεις. Αν βάλεις μέρες στις προπονήσεις σου, θα σου λέω κάθε μέρα αν έχεις προπόνηση ή ξεκούραση.</p>
+        <div class="row gap wrap">
+          <button class="btn primary lg" data-action="workout-choose">${icon('play')} Διάλεξε προπόνηση</button>
+          <button class="btn ghost" data-action="go" data-page="workout">Βάλε μέρες</button>
+        </div>
+      </div>`;
   } else {
     const next = [1,2,3,4,5,6,7].map(n => addDays(k, n)).find(isTrainingDay);
     workoutCard = `
@@ -152,7 +166,7 @@ function pageToday() {
     <div class="card week">
       <div class="card-head">
         <h3>Η εβδομάδα σου</h3>
-        <span class="muted">${ws.length}/${goalW} προπονήσεις</span>
+        <span class="muted">${hasSchedule() ? `${ws.length}/${goalW} προπονήσεις` : `${ws.length} ${ws.length === 1 ? 'προπόνηση' : 'προπονήσεις'}`}</span>
       </div>
       <div class="weekdays">
         ${[0,1,2,3,4,5,6].map(i => {
