@@ -475,9 +475,9 @@ html.kb-open .sheet-body { padding-bottom: 20px; }
   body { font-size: 14.5px; }
   /* στο iPhone (εφαρμογή από την αρχική οθόνη) το 100vh δεν πιάνει όλη την οθόνη: η εφαρμογή «κολλάει» στις άκρες */
   .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; position: fixed; inset: 0; height: auto; }
-  /* κάτω μενού: το φόντο φτάνει ως το τέλος της οθόνης· κάτω από τα κουμπιά μένει μόνο όσο χρειάζεται
-     για τη γραμμή «σύρε προς τα πάνω» του iPhone (όχι όλο το ύψος της + 6px), ώστε να μη χάνεται χώρος */
-  .side { order: 2; flex-direction: row; padding: 6px max(8px, env(safe-area-inset-right)) max(8px, calc(env(safe-area-inset-bottom) - 14px)) max(8px, env(safe-area-inset-left)); border-right: 0; border-top: 1px solid var(--line); }
+  /* κάτω μενού: φτάνει ως το τέλος της οθόνης, και τα κουμπιά πέφτουν πάνω στη γραμμή «σύρε προς τα πάνω»
+     του iPhone (επιλογή του Τάσου, 25/12: να πιάνει όλη την οθόνη, χωρίς κενό από κάτω) */
+  .side { order: 2; flex-direction: row; padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); border-right: 0; border-top: 1px solid var(--line); }
   .brand { display: none; }
   #nav { flex-direction: row; justify-content: space-around; }
   #nav button { flex-direction: column; gap: 3px; padding: 7px 4px; flex: 1; }
