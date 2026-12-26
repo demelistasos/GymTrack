@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Σελίδα «Σήμερα» (βελτιωμένο UI)
+// ENYO · Σελίδα «Σήμερα» (βελτιωμένο UI)
 
 function greeting() {
   const h = new Date().getHours();

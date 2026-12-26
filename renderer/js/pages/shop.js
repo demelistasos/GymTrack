@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Λίστα για το σούπερ μάρκετ
+// ENYO · Λίστα για το σούπερ μάρκετ
 
 function pageShop() {
   const cats = [...new Set(DB.shop.map(i => i.cat || 'Άλλα'))];

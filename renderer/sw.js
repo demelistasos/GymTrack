@@ -1,4 +1,4 @@
-// GymTrack · λειτουργία χωρίς internet (service worker)
+// ENYO · λειτουργία χωρίς internet (service worker)
 // Πρώτα προσπαθεί από το internet (για να έχεις πάντα την τελευταία έκδοση).
 // Αν δεν υπάρχει σήμα ή αργεί, ανοίγει το αντίγραφο που κρατάει το κινητό.
 const CACHE = 'gymtrack-__CACHE__';

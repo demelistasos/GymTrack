@@ -1,4 +1,4 @@
-// GymTrack – κύρια διεργασία Electron (προπόνηση & διατροφή)
+// ENYO – κύρια διεργασία Electron (προπόνηση & διατροφή)
 const { app, BrowserWindow, ipcMain, dialog, shell, Menu, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -127,7 +127,7 @@ function createWindow() {
     minHeight: Math.min(460, wa.height),
     width: Math.min(1280, wa.width),
     height: Math.min(860, wa.height),
-    title: 'GymTrack',
+    title: 'ENYO',
     backgroundColor: '#0E1116',
     icon: path.join(__dirname, 'build', 'icon.png'),
     show: false,
@@ -141,7 +141,7 @@ function createWindow() {
   if (process.platform === 'darwin') {
     // Στο Mac χρειάζεται μενού για Cmd+C / Cmd+V / Cmd+Q
     Menu.setApplicationMenu(Menu.buildFromTemplate([
-      { role: 'appMenu', label: 'GymTrack' },
+      { role: 'appMenu', label: 'ENYO' },
       { role: 'editMenu', label: 'Επεξεργασία' },
       { role: 'windowMenu', label: 'Παράθυρο' }
     ]));
@@ -193,7 +193,7 @@ ipcMain.handle('data:openFolder', () => shell.openPath(dataDir()));
 
 ipcMain.handle('data:chooseFolder', async () => {
   const res = await dialog.showOpenDialog(win, {
-    title: 'Επιλέξτε φάκελο για τα δεδομένα του GymTrack',
+    title: 'Επιλέξτε φάκελο για τα δεδομένα του ENYO',
     properties: ['openDirectory', 'createDirectory']
   });
   if (res.canceled || !res.filePaths[0]) return { changed: false };
@@ -205,7 +205,7 @@ ipcMain.handle('data:chooseFolder', async () => {
       type: 'question',
       buttons: ['Χρήση του αρχείου που υπάρχει εκεί', 'Αντικατάσταση με τα τωρινά δεδομένα', 'Ακύρωση'],
       defaultId: 0, cancelId: 2,
-      message: 'Στον φάκελο υπάρχει ήδη αρχείο GymTrack.',
+      message: 'Στον φάκελο υπάρχει ήδη αρχείο ENYO.',
       detail: 'Τι θέλετε να γίνει;'
     });
     if (response === 2) return { changed: false };
@@ -219,8 +219,8 @@ ipcMain.handle('data:chooseFolder', async () => {
 
 ipcMain.handle('data:importFile', async () => {
   const res = await dialog.showOpenDialog(win, {
-    title: 'Επιλέξτε αρχείο GymTrack',
-    filters: [{ name: 'GymTrack', extensions: ['json'] }],
+    title: 'Επιλέξτε αρχείο ENYO',
+    filters: [{ name: 'ENYO', extensions: ['json'] }],
     properties: ['openFile']
   });
   if (res.canceled || !res.filePaths[0]) return null;
@@ -234,7 +234,7 @@ ipcMain.handle('data:importFile', async () => {
 ipcMain.handle('data:saveAs', async (_e, { text, defaultName, kind }) => {
   const filters = kind === 'csv'
     ? [{ name: 'Excel (CSV)', extensions: ['csv'] }]
-    : [{ name: 'GymTrack', extensions: ['json'] }];
+    : [{ name: 'ENYO', extensions: ['json'] }];
   const res = await dialog.showSaveDialog(win, {
     title: kind === 'csv' ? 'Αποθήκευση για Excel' : 'Αποθήκευση αντιγράφου',
     defaultPath: path.join(app.getPath('documents'), defaultName),
@@ -271,7 +271,7 @@ ipcMain.handle('app:print', () => {
 // Μόνο αν πατήσει «Ενημέρωση τώρα» κατεβαίνει και μπαίνει η νέα έκδοση (βλ. updater.js).
 // Κάθε έκδοση (tag "v0.1.N") έχει ένα zip για Windows, ένα για Mac και το SHA256SUMS.txt.
 let pending = null;
-const REPO = 'demelistasos/GymTrack';
+const REPO = 'demelistasos/ENYO'; // παλιό όνομα: GymTrack (το GitHub κάνει αυτόματα ανακατεύθυνση)
 const TAG = /^v(\d[\d.]*)$/;
 function send(status, extra = {}) {
   if (win && !win.isDestroyed()) win.webContents.send('update:status', { status, platform: process.platform, ...extra });
@@ -442,7 +442,7 @@ function fixShortcuts(force) {
   if (process.platform !== 'win32' || !app.isPackaged) return;
   const cfg = readConfig();
   if (!force && cfg.shortcutsVersion === app.getVersion()) return;
-  const exe = process.execPath, opts = { target: exe, cwd: path.dirname(exe), icon: exe, iconIndex: 0, description: 'GymTrack – προπόνηση & διατροφή', appUserModelId: AUMID };
+  const exe = process.execPath, opts = { target: exe, cwd: path.dirname(exe), icon: exe, iconIndex: 0, description: 'ENYO – προπόνηση & διατροφή', appUserModelId: AUMID };
   const done = [];
   const isOurs = lnk => {
     // ό,τι ανοίγει το GymTrack.exe, ή δείχνει στον (σβησμένο) φάκελο «… .παλιό» μιας παλιάς ενημέρωσης
@@ -452,7 +452,9 @@ function fixShortcuts(force) {
   try {
     const appData = app.getPath('appData');
     const startDir = path.join(appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs');
-    refresh(path.join(startDir, 'GymTrack.lnk'));
+    refresh(path.join(startDir, 'ENYO.lnk'));
+    // παλιό όνομα στο μενού Έναρξη (πριν γίνει ENYO): σβήνεται για να μη φαίνεται δύο φορές
+    try { const o = path.join(startDir, 'GymTrack.lnk'); if (fs.existsSync(path.join(startDir, 'ENYO.lnk')) && fs.existsSync(o)) fs.unlinkSync(o); } catch { /* τίποτα */ }
     const dirs = [app.getPath('desktop'), startDir, path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar'), path.join(appData, 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'StartMenu')];
     for (const d of dirs) {
       let names = []; try { names = fs.readdirSync(d); } catch { continue; }

@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Διατροφή: ημερολόγιο φαγητού, θερμίδες, πρωτεΐνη, οδηγός
+// ENYO · Διατροφή: ημερολόγιο φαγητού, θερμίδες, πρωτεΐνη, οδηγός
 
 let foodDate = null, foodTab = 'log';
 let pick = { date: null, meal: 'lunch', cat: 'home', q: '', qty: 1 };

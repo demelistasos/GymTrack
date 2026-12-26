@@ -248,7 +248,7 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     check(await page.$('[data-action="web-export"]') !== null && await page.$('[data-action="web-import"]') !== null, `${tag}: κουμπιά για αντίγραφο στο κινητό`);
     check(await page.evaluate(() => navigator.serviceWorker.getRegistration().then(r => !!r)), `${tag}: ενεργή η λειτουργία χωρίς internet`);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 3000 }).catch(() => null), page.click('[data-action="web-export"]')]);
-    check(dl && /GymTrack-\d{4}-\d{2}-\d{2}\.json/.test(dl.suggestedFilename()), `${tag}: κατεβαίνει το αντίγραφο`);
+    check(dl && /ENYO-\d{4}-\d{2}-\d{2}\.json/.test(dl.suggestedFilename()), `${tag}: κατεβαίνει το αντίγραφο`);
     await wait(page);
     check(await page.evaluate(() => DB.settings.lastBackup === today()), `${tag}: θυμάται πότε έγινε το αντίγραφο`);
     // αλλαγή εμφάνισης

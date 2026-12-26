@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Ρυθμίσεις και προφίλ
+// ENYO · Ρυθμίσεις και προφίλ
 
 let appInfo = null, backupInfo = null;
 
@@ -45,7 +45,7 @@ function pageSettings() {
         <div class="row gap wrap"><button class="btn small ghost" data-action="csv-export">${icon('folder')} Εξαγωγή προπονήσεων</button></div>
       </div>
       <div class="card"><h3>Έκδοση</h3>
-        <p><b>GymTrack ${esc(appInfo ? appInfo.version : isWeb() ? webVersion() : '')}</b>${isWeb() ? ` <span class="muted small">· για κινητό${isStandalone() ? '' : ' (στον browser)'}</span>` : ''}</p>
+        <p><b>ENYO ${esc(appInfo ? appInfo.version : isWeb() ? webVersion() : '')}</b>${isWeb() ? ` <span class="muted small">· για κινητό${isStandalone() ? '' : ' (στον browser)'}</span>` : ''}</p>
         <p class="muted small" id="upd-msg"></p>
         ${isApp() ? '<div class="row gap wrap"><button class="btn small ghost" data-action="update-check">Έλεγχος για νέα έκδοση</button><button class="btn small ghost" data-action="update-log">Ημερολόγιο ενημερώσεων</button></div>' : ''}
         ${isWeb() ? '<div class="row gap wrap"><button class="btn small ghost" data-action="screen-report">Έλεγχος οθόνης</button></div>' : ''}

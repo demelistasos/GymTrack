@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Κομμάτια οθόνης: εικονίδια, ειδοποιήσεις, παράθυρα, δακτύλιοι, γραφήματα
+// ENYO · Κομμάτια οθόνης: εικονίδια, ειδοποιήσεις, παράθυρα, δακτύλιοι, γραφήματα
 
 const ICON_PATHS = {
   today: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-6h4v6"/>',
@@ -141,13 +141,13 @@ function weekSummaryCard(ws, title) {
 // εξαγωγή όλων των προπονήσεων για Excel (στο κινητό: Κοινοποίηση → Αποθήκευση στα Αρχεία / αποστολή)
 async function exportCSV() {
   if (!DB.sessions.length) { toast('Δεν υπάρχουν ακόμα προπονήσεις για εξαγωγή.', 'bad'); return; }
-  const name = `GymTrack-προπονήσεις-${today()}.csv`, text = sessionsCSV();
+  const name = `ENYO-προπονήσεις-${today()}.csv`, text = sessionsCSV();
   if (typeof isApp === 'function' && isApp() && window.gymtrack && window.gymtrack.saveAs) {
     const r = await window.gymtrack.saveAs(text, name, 'csv'); if (r && r.ok) toast(`${icon('check')} Αποθηκεύτηκε για Excel`); return;
   }
   const file = new File(['\uFEFF' + text], name, { type: 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Προπονήσεις GymTrack' }); toast(`${icon('check')} Έτοιμο για Excel`); }
+    try { await navigator.share({ files: [file], title: 'Προπονήσεις ENYO' }); toast(`${icon('check')} Έτοιμο για Excel`); }
     catch (e) { if (e && e.name !== 'AbortError') toast('Δεν έγινε η εξαγωγή.', 'bad'); }
     return;
   }

@@ -1,4 +1,4 @@
-name: Build GymTrack (Windows και Mac)
+name: Build ENYO (Windows και Mac)
 
 # Σε κάθε αλλαγή στο main φτιάχνεται νέα έκδοση (0.1.<αριθμός>).
 # Ανεβαίνει ΜΙΑ έκδοση (v0.1.N) με τα αρχεία:
@@ -8,7 +8,7 @@ name: Build GymTrack (Windows και Mac)
 # γιατί συχνά τα Apple Silicon δεν είναι διαθέσιμα. Και τα δύο φτιάχνουν το ίδιο «universal» zip,
 # οπότε αρκεί να πετύχει ένα. Αν δεν πετύχει κανένα, τα Windows βγαίνουν κανονικά χωρίς Mac.
 #
-# Αν μια έκδοση βγήκε χωρίς Mac: Actions → «Build GymTrack» → Run workflow και γράψτε την
+# Αν μια έκδοση βγήκε χωρίς Mac: Actions → «Build ENYO» → Run workflow και γράψτε την
 # έκδοση (π.χ. 0.1.24) στο «mac_for_version». Θα χτιστεί μόνο το Mac από τον κώδικα εκείνης
 # της έκδοσης και θα προστεθεί στην υπάρχουσα έκδοση (μαζί με νέο SHA256SUMS.txt).
 on:
@@ -146,10 +146,10 @@ jobs:
           (cd out && sha256sum $FILES > SHA256SUMS.txt && cat SHA256SUMS.txt)
           gh release create "v$V" $(for f in $FILES; do echo "out/$f"; done) "out/SHA256SUMS.txt" \
             --repo "${{ github.repository }}" \
-            --title "GymTrack $V" \
+            --title "ENYO $V" \
             --target "${{ github.sha }}" \
             --latest \
-            --notes "Windows: κατέβασε το GymTrack-Windows-$V.zip, αποσυμπίεσέ το και άνοιξε το GymTrack.exe (οδηγίες στο «ΔΙΑΒΑΣΕ ΜΕ.txt»). Mac: κατέβασε το GymTrack-Mac-$V.zip και βάλε το GymTrack στις Εφαρμογές. Τα δεδομένα σου δεν χάνονται."
+            --notes "Windows: κατέβασε το GymTrack-Windows-$V.zip, αποσυμπίεσέ το και άνοιξε το GymTrack.exe (οδηγίες στο «ΔΙΑΒΑΣΕ ΜΕ.txt»). Mac: κατέβασε το GymTrack-Mac-$V.zip και βάλε το GymTrack (ENYO) στις Εφαρμογές. Τα δεδομένα σου δεν χάνονται."
 
   # Μόνο με «Run workflow» + mac_for_version: προσθέτει το Mac zip σε υπάρχουσα έκδοση.
   attach-mac:

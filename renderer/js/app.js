@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Πλοήγηση, κουμπιά, εκκίνηση
+// ENYO · Πλοήγηση, κουμπιά, εκκίνηση
 
 const PAGES = [
   ['today', 'Σήμερα', pageToday],
@@ -167,7 +167,7 @@ const actions = {
   theme: el => { DB.settings.theme = el.dataset.v; save(); render(); },
   'data-folder': () => window.gymtrack.openFolder(),
   'data-move': async () => { const r = await window.gymtrack.chooseFolder(); if (r && r.changed) { await persist(); appInfo = null; DB = await loadData(); render(); toast(`${icon('check')} Ο φάκελος άλλαξε`); } },
-  'data-export': async () => { await persist(); const r = await window.gymtrack.saveAs(JSON.stringify(DB, null, 1), `GymTrack-${today()}.json`, 'json'); if (r && r.ok) toast(`${icon('check')} Αποθηκεύτηκε`); },
+  'data-export': async () => { await persist(); const r = await window.gymtrack.saveAs(JSON.stringify(DB, null, 1), `ENYO-${today()}.json`, 'json'); if (r && r.ok) toast(`${icon('check')} Αποθηκεύτηκε`); },
   'data-import': async () => {
     const r = await window.gymtrack.importFile(); if (!r) return;
     if (r.error) { toast(esc(r.error), 'bad'); return; }

@@ -1,5 +1,5 @@
 'use strict';
-// GymTrack · Έκδοση για κινητό (web app): λειτουργία χωρίς internet, νέες εκδόσεις,
+// ENYO · Έκδοση για κινητό (web app): λειτουργία χωρίς internet, νέες εκδόσεις,
 // αντίγραφο σε αρχείο, οθόνη που δεν σβήνει στην προπόνηση, ήχος στο iPhone.
 // Στην εφαρμογή για υπολογιστή (Electron) τίποτα από αυτά δεν τρέχει.
 
@@ -23,20 +23,20 @@ function setupWeb() {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || webUpdateReady) return;
     webUpdateReady = true;
-    updBanner(`${icon('bolt')}<span class="grow">Υπάρχει νέα έκδοση του GymTrack.</span><button class="btn small primary" data-action="web-reload">Άνοιγμα νέας έκδοσης</button><button class="icon-btn sm" data-action="update-later" aria-label="Κλείσιμο">${icon('x')}</button>`);
+    updBanner(`${icon('bolt')}<span class="grow">Υπάρχει νέα έκδοση του ENYO.</span><button class="btn small primary" data-action="web-reload">Άνοιγμα νέας έκδοσης</button><button class="icon-btn sm" data-action="update-later" aria-label="Κλείσιμο">${icon('x')}</button>`);
   });
 }
 
 // ---------- αντίγραφο ασφαλείας σε αρχείο ----------
 async function webExport() {
   await persist();
-  const name = `GymTrack-${today()}.json`;
+  const name = `ENYO-${today()}.json`;
   const text = JSON.stringify(DB, null, 1);
   const file = new File([text], name, { type: 'application/json' });
   const done = () => { DB.settings.lastBackup = today(); save(); render(); };
   // στο iPhone ανοίγει το «Κοινοποίηση»: «Αποθήκευση στα Αρχεία» ή αποστολή στον εαυτό σου
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Αντίγραφο GymTrack' }); done(); toast(`${icon('check')} Το αντίγραφο έγινε`); }
+    try { await navigator.share({ files: [file], title: 'Αντίγραφο ENYO' }); done(); toast(`${icon('check')} Το αντίγραφο έγινε`); }
     catch (e) { if (e && e.name !== 'AbortError') toast('Δεν έγινε το αντίγραφο.', 'bad'); }
     return;
   }
@@ -52,8 +52,8 @@ function webImport() {
   inp.onchange = async () => {
     const f = inp.files && inp.files[0]; if (!f) return;
     let data;
-    try { data = JSON.parse(await f.text()); } catch { toast('Το αρχείο δεν είναι αντίγραφο του GymTrack.', 'bad'); return; }
-    if (!data || typeof data !== 'object' || !('profile' in data || 'sessions' in data)) { toast('Το αρχείο δεν είναι αντίγραφο του GymTrack.', 'bad'); return; }
+    try { data = JSON.parse(await f.text()); } catch { toast('Το αρχείο δεν είναι αντίγραφο του ENYO.', 'bad'); return; }
+    if (!data || typeof data !== 'object' || !('profile' in data || 'sessions' in data)) { toast('Το αρχείο δεν είναι αντίγραφο του ENYO.', 'bad'); return; }
     confirmBox('Άνοιγμα αντιγράφου', `Τα τωρινά δεδομένα θα αντικατασταθούν με αυτά του «${esc(f.name)}».`, 'Αντικατάσταση', () => { DB = normalize(data); save(); render(); toast(`${icon('check')} Άνοιξε το αντίγραφο`); });
   };
   inp.click();

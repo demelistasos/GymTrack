@@ -1,7 +1,7 @@
 name: Έκδοση για κινητό (GitHub Pages)
 
 # Σε κάθε αλλαγή στην εμφάνιση/λειτουργία (φάκελος renderer) η έκδοση για κινητό
-# δημοσιεύεται στο https://demelistasos.github.io/GymTrack/ — μόνο αν περάσουν οι δοκιμές.
+# δημοσιεύεται στο https://demelistasos.github.io/ENYO/ — μόνο αν περάσουν οι δοκιμές.
 # Τα αρχεία μπαίνουν στο branch «gh-pages», από όπου τα σερβίρει το GitHub Pages.
 on:
   push:
