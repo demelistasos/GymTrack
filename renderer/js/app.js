@@ -181,6 +181,7 @@ const actions = {
   'web-export': () => webExport(),
   'web-import': () => webImport(),
   'web-reload': () => { persist().then(() => location.reload()); },
+  'open-new-home': () => { location.href = NEW_HOME; },
   'update-check': () => window.gymtrack.checkUpdates(),
   'update-log': () => window.gymtrack.openUpdateLog(),
   'update-now': () => askUpdate(),

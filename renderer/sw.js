@@ -20,7 +20,11 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const fromNet = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
+    // Αν το internet απαντήσει με λάθος (π.χ. 404, όταν αλλάξει η διεύθυνση), ανοίγει το αντίγραφο του κινητού.
+    const fromNet = fetch(req).then(async res => {
+      if (res.ok) { cache.put(req, res.clone()); return res; }
+      return (await cache.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' && await cache.match('index.html')) || res;
+    });
     fromNet.catch(() => {});
     // αν το internet αργεί πάνω από 2,5″ (π.χ. υπόγειο γυμναστηρίου), ανοίγει από το κινητό
     const slow = new Promise(r => setTimeout(r, 2500)).then(() => cache.match(req, { ignoreSearch: true }));

@@ -14,6 +14,7 @@ function setupWeb() {
   if (!isWeb()) return;
   // ζητάμε από τον browser να μη σβήνει τα δεδομένα όταν γεμίσει ο χώρος
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch { /* τίποτα */ }
+  checkMoved();
   if (!('serviceWorker' in navigator)) return;
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.register('sw.js').then(reg => {
@@ -25,6 +26,18 @@ function setupWeb() {
     webUpdateReady = true;
     updBanner(`${icon('bolt')}<span class="grow">Υπάρχει νέα έκδοση του ENYO.</span><button class="btn small primary" data-action="web-reload">Άνοιγμα νέας έκδοσης</button><button class="icon-btn sm" data-action="update-later" aria-label="Κλείσιμο">${icon('x')}</button>`);
   });
+}
+
+// ---------- νέα διεύθυνση (το GymTrack έγινε ENYO) ----------
+// Στο iPhone κάθε εικονίδιο της αρχικής οθόνης έχει τα δικά του δεδομένα. Όποιος ανοίγει
+// ακόμα την παλιά διεύθυνση (…/GymTrack/), βλέπει πώς περνάει τα δεδομένα του στη νέα.
+const NEW_HOME = 'https://demelistasos.github.io/ENYO/';
+function checkMoved() {
+  if (!/^\/gymtrack\//i.test(location.pathname)) return;
+  fetch('/ENYO/manifest.webmanifest', { cache: 'no-store' }).then(r => {
+    if (!r.ok) return;
+    updBanner(`${icon('bolt')}<span class="grow">Το GymTrack έγινε <b>ENYO</b> και άλλαξε διεύθυνση. 1) Κάνε αντίγραφο. 2) Άνοιξε στο Safari το <b>demelistasos.github.io/ENYO</b> και βάλ' το στην αρχική οθόνη. 3) Εκεί: Ρυθμίσεις → «Επαναφορά από αντίγραφο».</span><button class="btn small primary" data-action="web-export">Αντίγραφο τώρα</button><button class="btn small" data-action="open-new-home">Νέα διεύθυνση</button>`);
+  }).catch(() => {});
 }
 
 // ---------- αντίγραφο ασφαλείας σε αρχείο ----------
