@@ -272,8 +272,11 @@ async function keyboardCheck(page, sel, vis, tag, what) {
     await page.evaluate(d => { localStorage.clear(); localStorage.setItem('gymtrack-data', d); }, JSON.stringify(fx));
     await page.reload(); await wait(page, 300);
     check(await page.evaluate(() => document.documentElement.dataset.theme) === 'light', `${tag}: «Αυτόματο» με φωτεινό κινητό → φωτεινή`);
+    const logos = () => page.evaluate(() => [document.querySelector('#brand-logo').getAttribute('src'), document.querySelector('#favicon').getAttribute('href')].join());
+    check(await logos() === 'logo-light.svg,logo-light.svg', `${tag}: φωτεινό λογότυπο στη φωτεινή εμφάνιση`);
     await page.emulateMedia({ colorScheme: 'dark' }); await wait(page, 150);
     check(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', `${tag}: αλλάζει μόνο του όταν το κινητό γίνει σκούρο`);
+    check(await logos() === 'logo.svg,logo.svg', `${tag}: σκούρο λογότυπο στη σκούρα εμφάνιση`);
     await page.click('#nav button[data-page="settings"]'); await wait(page);
     check(await page.$('[data-action="theme"][data-v="auto"].on') !== null, `${tag}: στις Ρυθμίσεις είναι επιλεγμένο το «Αυτόματο»`);
     // πρόοδος: σύνοψη εβδομάδας

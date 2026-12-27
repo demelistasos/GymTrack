@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Εικονίδιο στο σκούρο θέμα -->
+<resources>
+    <color name="ic_launcher_background">#0C0E11</color>
+    <color name="ic_launcher_mark">#C4F24A</color>
+</resources>

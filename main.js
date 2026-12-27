@@ -1,5 +1,5 @@
 // ENYO – κύρια διεργασία Electron (προπόνηση & διατροφή)
-const { app, BrowserWindow, ipcMain, dialog, shell, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, Menu, screen, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const upd = require('./updater');
@@ -118,6 +118,15 @@ function cloudGuess() {
 }
 
 // ---------- παράθυρο ----------
+// Εικονίδιο παραθύρου ανάλογα με το θέμα του υπολογιστή (το ίδιο το .exe έχει πάντα το σκούρο)
+function themeIcon() {
+  return path.join(__dirname, 'renderer', 'icons', nativeTheme.shouldUseDarkColors ? 'desktop-dark.png' : 'desktop-light.png');
+}
+function applyThemeIcon() {
+  if (process.platform === 'darwin') app.dock.setIcon(themeIcon());
+  else if (win && !win.isDestroyed()) win.setIcon(themeIcon());
+}
+
 function createWindow() {
   const wa = screen.getPrimaryDisplay().workAreaSize;
   win = new BrowserWindow({
@@ -129,7 +138,7 @@ function createWindow() {
     height: Math.min(860, wa.height),
     title: 'ENYO',
     backgroundColor: '#0E1116',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    icon: themeIcon(),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -483,6 +492,8 @@ if (FINISH) {
   if (process.platform === 'win32') app.setAppUserModelId(AUMID);
   app.whenReady().then(() => {
     createWindow();
+    if (process.platform === 'darwin') applyThemeIcon();
+    nativeTheme.on('updated', applyThemeIcon);
     setupUpdates();
     setTimeout(() => fixShortcuts(false), 3000);
   });

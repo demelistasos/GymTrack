@@ -19,6 +19,11 @@ function applyTheme() {
   const t = DB.settings.theme, light = t === 'light' || (t === 'auto' && !!(lightMQ && lightMQ.matches));
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#F3F4F0' : '#0C0E11';
+  // λογότυπο: σκούρο στη σκούρα εμφάνιση, λάιμ στη φωτεινή
+  const logo = light ? 'logo-light.svg' : 'logo.svg';
+  const img = $('#brand-logo'), fav = $('#favicon');
+  if (img) img.setAttribute('src', logo);
+  if (fav) fav.setAttribute('href', logo);
 }
 function renderNav() {
   $('#nav').innerHTML = PAGES.map(([k, l]) => `<button class="${route === k ? 'on' : ''} ${k === 'settings' ? 'nav-settings' : ''}" data-page="${k}" data-action="go" aria-label="${l}">
