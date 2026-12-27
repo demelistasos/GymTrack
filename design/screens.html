@@ -1,0 +1,875 @@
+<!DOCTYPE html><html lang="el" data-theme="dark" style="--nav-h: 65.21875px;"><head><meta charset="utf-8"><style>/* ENYO · εμφάνιση
+   1. γραμματοσειρά και χρώματα (σκούρα / φωτεινή)
+   2. διάταξη (πλαϊνό μενού, σελίδα)
+   3. στοιχεία (κάρτες, κουμπιά, πεδία, παράθυρα)
+   4. σελίδες
+   5. μικρές οθόνες */
+
+
+
+:root, [data-theme="dark"] {
+  --bg: #0A0C0F; --surface: #14171C; --surface-2: #1A1E25; --surface-3: #22272F; --line: #2A3038;
+  --text: #F0F2F5; --muted: #8B939E; --muted-2: #3D4550; --track: #252A32;
+  --accent: #B8F04A; --accent-2: #9FD632; --on-accent: #0A0C0F; --accent-soft: rgba(184, 240, 74, .13);
+  --kcal: #FF9F45; --protein: #4CC9F0; --blue: #5AA9FF; --warn: #FF6B5B; --warn-soft: rgba(255, 107, 91, .14); --ok: #B8F04A;
+  --shadow: 0 1px 0 rgba(255, 255, 255, .04) inset, 0 10px 28px rgba(0, 0, 0, .32);
+  --radius: 20px; --radius-sm: 14px;
+  color-scheme: dark;
+}
+[data-theme="light"] {
+  --bg: #F2F3EF; --surface: #FFFFFF; --surface-2: #F0F2EB; --surface-3: #E6E9E0; --line: #DDE1D6;
+  --text: #14171C; --muted: #5C6570; --muted-2: #C8CEC2; --track: #E8EBE3;
+  --accent: #4A8C0F; --accent-2: #3D760C; --on-accent: #FFFFFF; --accent-soft: rgba(74, 140, 15, .11);
+  --kcal: #E07A12; --protein: #0E8FB8; --blue: #2F7FE0; --warn: #D9412F; --warn-soft: rgba(217, 65, 47, .1); --ok: #4A8C0F;
+  --shadow: 0 1px 2px rgba(20, 24, 29, .05), 0 8px 24px rgba(20, 24, 29, .06);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+body { overscroll-behavior: none; }
+body { font-family: 'Commissioner', system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; letter-spacing: -.01em; }
+h1 { font-size: 30px; font-weight: 800; line-height: 1.15; }
+h2 { font-size: 22px; font-weight: 750; }
+h3 { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+p { margin: 0; }
+b { font-weight: 700; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.center { text-align: center; }
+.txt { color: var(--text); }
+.warn-t { color: var(--warn); }
+.grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hidden { display: none !important; }
+.ic { width: 18px; height: 18px; flex: none; }
+.ic.blue { color: var(--blue); }
+.ic.kcal-c { color: var(--kcal); }
+.ic.prot-c { color: var(--protein); }
+::selection { background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 2. διάταξη ---------- */
+.app { display: grid; grid-template-columns: 232px 1fr; height: 100vh; height: 100dvh; }
+.side { background: var(--surface); border-right: 1px solid var(--line); padding: 22px 14px; display: flex; flex-direction: column; gap: 26px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 650; padding: 0 8px; letter-spacing: -.02em; }
+.brand b { color: var(--accent); font-weight: 850; }
+#nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+#nav button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; background: none; border-radius: 12px; color: var(--muted); font-weight: 600; cursor: pointer; text-align: left; position: relative; transition: background .15s, color .15s; }
+#nav button .ic { width: 20px; height: 20px; }
+@media (hover: hover) { #nav button:hover { background: var(--surface-2); color: var(--text); } }
+#nav button.on { background: var(--accent-soft); color: var(--accent); }
+#nav .nav-settings { margin-top: auto; }
+.nav-dot { position: absolute; left: 26px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--kcal); box-shadow: 0 0 0 2px var(--surface); }
+.main { overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; }
+.page { max-width: 1120px; margin: 0 auto; padding: 30px 32px 96px; display: flex; flex-direction: column; gap: 18px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.eyebrow { color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+.grid { display: grid; gap: 18px; }
+.today-grid { grid-template-columns: 1.15fr 1fr; align-items: start; }
+.food-grid { grid-template-columns: 1.3fr 1fr; align-items: start; }
+.two-col { grid-template-columns: 1fr 1fr; align-items: start; }
+.guide-grid { grid-template-columns: repeat(2, 1fr); align-items: start; }
+.col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.list { display: flex; flex-direction: column; gap: 12px; }
+.row { display: flex; align-items: center; }
+.row.gap { gap: 10px; } .row.end { justify-content: flex-end; } .row.between { justify-content: space-between; } .row.wrap { flex-wrap: wrap; }
+
+/* ---------- 3. στοιχεία ---------- */
+/* τα εφέ «hover» μόνο όπου υπάρχει ποντίκι: στο iPhone μένουν κολλημένα μετά το πάτημα */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 650; cursor: pointer; text-decoration: none; white-space: nowrap; transition: transform .08s, background .15s, border-color .15s, filter .15s; }
+@media (hover: hover) { .btn:hover { background: var(--surface-3); } }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 750; }
+@media (hover: hover) { .btn.primary:hover { filter: brightness(1.07); } }
+.btn.ghost { background: transparent; }
+@media (hover: hover) { .btn.ghost:hover { background: var(--surface-2); } }
+.btn.danger { background: var(--warn); color: #fff; border-color: transparent; }
+.btn.danger.ghost { background: transparent; color: var(--warn); border-color: var(--line); }
+.btn.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+.btn.small .ic { width: 15px; height: 15px; }
+.btn.lg { padding: 15px 22px; font-size: 16px; border-radius: 16px; }
+.btn.block { width: 100%; }
+.icon-btn { width: 38px; height: 38px; display: inline-grid; place-items: center; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; color: var(--text); flex: none; }
+@media (hover: hover) { .icon-btn:hover { background: var(--surface-3); } }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.icon-btn.sm { width: 30px; height: 30px; border-radius: 9px; background: transparent; border-color: transparent; color: var(--muted); }
+@media (hover: hover) { .icon-btn.sm:hover { background: var(--surface-2); color: var(--text); } }
+.icon-btn.sm .ic { width: 16px; height: 16px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; background: var(--surface-2); color: var(--muted); font-size: 12.5px; font-weight: 700; border: 1px solid var(--line); }
+.pill .ic { width: 14px; height: 14px; }
+.pill.accent { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pill.ok { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.live-pill { background: rgba(255, 159, 69, .14); color: var(--kcal); border-color: transparent; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: pulse 1.4s infinite; }
+@keyframes pulse { 50% { opacity: .3; } }
+.tabs { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); padding: 4px; border-radius: 14px; align-self: flex-start; }
+.tab { border: 0; background: none; padding: 8px 16px; border-radius: 10px; font-weight: 650; color: var(--muted); cursor: pointer; }
+.tab.on { background: var(--surface-3); color: var(--text); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 8px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 600; cursor: pointer; font-size: 14px; }
+.chip.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.seg { display: flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button, .seg label { flex: 1; border: 0; background: none; padding: 8px 12px; border-radius: 9px; font-weight: 650; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; font-size: 14px; }
+.seg .on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
+.seg.small button { padding: 5px 10px; font-size: 13px; }
+.seg input { display: none; }
+.bar { height: 8px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.bar i { display: block; height: 100%; border-radius: 99px; transition: width .4s; }
+.delta { display: inline-flex; padding: 2px 8px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: var(--surface-2); }
+.delta.down { background: var(--accent-soft); color: var(--accent); }
+.delta.up { background: var(--warn-soft); color: var(--warn); }
+.hint { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; color: var(--muted); }
+.hint .ic { width: 15px; height: 15px; margin-top: 2px; }
+.hint.up { color: var(--accent); font-weight: 600; }
+.hint.up .muted { font-weight: 500; }
+.hint.down { color: var(--kcal); font-weight: 600; }
+.hint.down .muted { font-weight: 500; }
+.set-row.pr .set-n { position: relative; }
+.set-row.pr .set-n::after { content: '★'; position: absolute; top: -7px; right: -7px; font-size: 13px; line-height: 1; color: var(--kcal); }
+/* μηνιαίο ημερολόγιο */
+.month-cal .card-head { align-items: center; }
+.month-cal .card-head h3 { margin: 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.cal-dow { font-size: 11px; color: var(--muted); font-weight: 700; padding-bottom: 2px; }
+.cal-day { position: relative; aspect-ratio: 1; max-height: 44px; display: grid; place-items: center; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; font-variant-numeric: tabular-nums; }
+.cal-day.trained { background: var(--accent); color: var(--on-accent); font-weight: 800; }
+.cal-day.now:not(.trained) { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.future { color: var(--muted-2); cursor: default; }
+.cal-day.out { visibility: hidden; }
+.cal-day i { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 10px; font-weight: 800; }
+button.cal-day:active { transform: scale(.94); }
+.icon-btn[disabled] { opacity: .3; pointer-events: none; }
+.week-sum em { font-style: normal; font-weight: 700; }
+.hint.warmup { color: var(--text); font-weight: 500; }
+.hint.warmup .ic { color: var(--kcal); }
+.ss-pill { align-self: flex-start; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.set-card.in-ss { border-left: 3px solid var(--accent); }
+.set-card.ss-next { margin-bottom: -6px; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+.prog-mode { margin-bottom: 4px; }
+.qd-row { display: flex; flex-direction: column; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.qd-row:last-child { border-bottom: 0; }
+.qd-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.qd-days .chip { min-width: 0; min-height: 40px; padding: 8px 0; justify-content: center; text-align: center; }
+.src-usda { color: var(--protein); font-weight: 700; letter-spacing: .02em; }
+.week-sum .vd-up { color: var(--accent); }
+.week-sum .vd-down { color: var(--warn); }
+.week-sum .mini-stats span { display: block; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: underline dotted; text-underline-offset: 3px; }
+.link-btn .ic { width: 13px; height: 13px; }
+.empty { text-align: center; padding: 50px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--muted); }
+.empty .ic { width: 42px; height: 42px; color: var(--muted-2); }
+.empty h3 { color: var(--text); }
+ul.clean, ol.clean { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.rules ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.rules b { color: var(--text); }
+
+/* πεδία */
+input:not([type="checkbox"]):not([type="radio"]), select, textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px; outline: none; width: 100%; transition: border-color .15s, background .15s; }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); background: var(--surface); }
+select { width: auto; cursor: pointer; }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form label, .inline-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.form select { width: 100%; }
+.inline-field { flex-direction: row; align-items: center; gap: 10px; }
+.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.form label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-weight: 500; font-size: 14px; }
+.form label.check input { accent-color: var(--accent); width: 17px; height: 17px; }
+fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+legend { font-size: 13px; font-weight: 600; color: var(--muted); padding: 0; margin-bottom: 8px; }
+.opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.form .opt { border: 1px solid var(--line); border-radius: 12px; padding: 12px; cursor: pointer; background: var(--surface-2); gap: 2px; color: var(--text); }
+.form .opt input { display: none; }
+.form .opt b { font-size: 14px; }
+.form .opt span { font-size: 12px; color: var(--muted); font-weight: 500; }
+.form .opt.on { border-color: var(--accent); background: var(--accent-soft); }
+details summary { cursor: pointer; font-weight: 600; color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; list-style: none; }
+details summary::-webkit-details-marker { display: none; }
+details[open] summary { margin-bottom: 12px; color: var(--text); }
+.preview { background: var(--surface-2); border-radius: 14px; padding: 14px; }
+
+/* δακτύλιοι */
+.rings { display: flex; justify-content: space-around; gap: 16px; flex-wrap: wrap; }
+.ring { position: relative; flex: none; }
+.ring svg circle { transition: stroke-dashoffset .6s cubic-bezier(.2, .8, .2, 1); }
+.ring-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ring-in b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.ring-in b small { font-size: 14px; font-weight: 700; margin-left: 1px; }
+.ring-in span { font-size: 11.5px; color: var(--muted); margin-top: 4px; max-width: 90px; line-height: 1.2; }
+
+/* γραφήματα */
+.chart { width: 100%; height: 180px; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.chart .target { stroke: var(--muted); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.chart .axis { fill: var(--muted); font-size: 11px; }
+.chart-empty { height: 140px; display: grid; place-items: center; text-align: center; color: var(--muted); font-size: 14px; background: var(--surface-2); border-radius: 12px; padding: 16px; }
+.bars { display: flex; gap: 8px; align-items: flex-end; height: 150px; }
+.bars-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; min-width: 0; }
+.bars-track { flex: 1; width: 100%; max-width: 36px; background: var(--track); border-radius: 8px; position: relative; display: flex; align-items: flex-end; overflow: hidden; }
+.bars-track i { width: 100%; border-radius: 8px; transition: height .5s; }
+.bars-goal { position: absolute; left: -2px; right: -2px; border-top: 2px dashed var(--text); opacity: .45; z-index: 1; }
+.bars-v { font-size: 11px; font-weight: 700; height: 14px; }
+.bars-l { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* παράθυρο */
+.modal { position: fixed; inset: 0; background: rgba(5, 7, 9, .6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 50; }
+.modal.open { display: flex; animation: fade .15s; }
+@keyframes fade { from { opacity: 0; } }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; width: 100%; max-width: 480px; max-height: calc(100vh - 40px); display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, .4); animation: rise .2s cubic-bezier(.2, .8, .2, 1); }
+.sheet.wide { max-width: 640px; }
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+.sheet-head h2 { font-size: 19px; }
+.sheet-body { padding: 16px 20px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+
+/* ειδοποίηση */
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--text); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-weight: 650; font-size: 14px; opacity: 0; pointer-events: none; transition: .25s; z-index: 60; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 40px); box-shadow: 0 10px 30px rgba(0, 0, 0, .3); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.bad { background: var(--warn); color: #fff; }
+.toast.accent { background: var(--accent); color: var(--on-accent); }
+.toast .ic { width: 16px; height: 16px; }
+
+/* ενημέρωση */
+.update-banner { display: flex; align-items: center; gap: 12px; margin: 16px 32px 0; padding: 12px 16px; border-radius: 14px; background: var(--accent-soft); border: 1px solid var(--accent); font-size: 14px; flex-wrap: wrap; }
+.update-banner.bad { background: var(--warn-soft); border-color: var(--warn); }
+.update-banner > .ic { color: var(--accent); }
+.update-banner .grow { display: block; }
+.upd-bar { flex-basis: 100%; height: 6px; border-radius: 99px; background: var(--track); overflow: hidden; }
+.upd-bar i { display: block; height: 100%; background: var(--accent); }
+
+/* ---------- 4. σελίδες ---------- */
+/* σήμερα */
+.hero { gap: 12px; position: relative; overflow: hidden; padding: 24px; }
+.hero::after { content: ''; position: absolute; right: -60px; top: -60px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, var(--accent-soft), transparent 70%); pointer-events: none; }
+.hero h2 { font-size: 26px; }
+.hero .btn { align-self: flex-start; margin-top: 6px; }
+.hero-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hero.live { border-color: rgba(255, 159, 69, .4); }
+.hero.live::after { background: radial-gradient(circle, rgba(255, 159, 69, .14), transparent 70%); }
+.hero.restday::after { background: radial-gradient(circle, rgba(90, 169, 255, .1), transparent 70%); }
+.setup { flex-direction: row; align-items: center; gap: 16px; border-color: var(--accent); background: linear-gradient(135deg, var(--accent-soft), transparent 60%), var(--surface); }
+.setup > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.setup-ic { width: 46px; height: 46px; border-radius: 14px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex: none; }
+.setup-ic .ic { width: 22px; height: 22px; }
+.setup.soft { border-color: var(--line); background: var(--surface); }
+.setup.soft .setup-ic { background: var(--surface-2); color: var(--accent); }
+.weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.wd i { width: 100%; max-width: 44px; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); font-style: normal; font-size: 14px; color: var(--text); font-weight: 700; border: 1px solid transparent; }
+.wd.planned i { border: 1.5px dashed var(--muted-2); }
+.wd.trained i { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.wd.trained .ic { width: 18px; height: 18px; stroke-width: 3; }
+.wd.now span { color: var(--accent); }
+.wd.now i { box-shadow: 0 0 0 2px var(--accent); }
+button.wd { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--muted); font-weight: 600; cursor: pointer; }
+button.wd:active i { transform: scale(.94); }
+.wd i { transition: transform .08s; }
+.wd.future { opacity: .6; }
+.mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mini-stats div, .stat-row div { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; }
+.mini-stats b, .stat-row b { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.mini-stats span, .stat-row span { font-size: 12px; color: var(--muted); }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+.glasses { display: flex; flex-wrap: wrap; gap: 8px; }
+.glass { width: 34px; height: 44px; border-radius: 6px 6px 12px 12px; border: 2px solid var(--muted-2); background: transparent; cursor: pointer; position: relative; overflow: hidden; padding: 0; transition: border-color .15s; }
+.glass::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--blue); transition: height .25s; }
+.glass.on { border-color: var(--blue); }
+.glass.on::after { height: 78%; }
+@media (hover: hover) { .glass:hover { border-color: var(--blue); } }
+.big-num { font-size: 40px; font-weight: 850; letter-spacing: -.03em; line-height: 1; }
+.big-num small { font-size: 18px; color: var(--muted); font-weight: 700; }
+
+/* προπόνηση */
+.ex-card { padding: 16px 18px; gap: 10px; }
+.ex-main { display: flex; align-items: center; gap: 14px; }
+.ex-num { width: 34px; height: 34px; border-radius: 11px; background: var(--surface-2); display: grid; place-items: center; font-weight: 800; color: var(--muted); flex: none; }
+.ex-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ex-actions { display: flex; gap: 6px; }
+.tip { background: var(--surface-2); border-radius: 12px; padding: 12px 14px; color: var(--muted); font-size: 14px; border-left: 3px solid var(--accent); }
+.session-head { align-items: flex-start; margin-bottom: 6px; }
+.session-head h1 { font-size: 34px; font-variant-numeric: tabular-nums; letter-spacing: -.03em; margin-top: 4px; }
+.progress-line { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.progress-line .bar { flex: 1; height: 6px; }
+.set-card { padding: 16px; gap: 12px; }
+/* ολοκληρωμένη άσκηση: το πράσινο του θέματος που είναι ανοιχτό (σκούρο ή φωτεινό) */
+.set-card.complete { border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: linear-gradient(180deg, var(--accent-soft), transparent 40%), var(--surface); }
+.set-card .card-head h3 { font-size: 16.5px; line-height: 1.25; }
+.sets { display: flex; flex-direction: column; gap: 6px; }
+.sets { max-width: 560px; }
+.set-row { display: grid; grid-template-columns: 40px 1fr 48px; gap: 8px; align-items: center; padding: 6px 4px; border-radius: 14px; transition: background .15s; }
+.set-row.w { grid-template-columns: 40px 1fr 1fr 48px; }
+.set-row.head { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 0 4px 2px; }
+.set-row.done { background: var(--accent-soft); }
+.set-n { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--surface-2); font-weight: 800; font-size: 14px; color: var(--muted); }
+.set-row.done .set-n { background: var(--accent); color: var(--on-accent); }
+.num-in { text-align: center; font-size: 18px !important; font-weight: 700; font-variant-numeric: tabular-nums; padding: 11px 8px !important; border-radius: 12px; }
+.check-btn { width: 48px; height: 44px; border-radius: 13px; border: 1.5px solid var(--muted-2); background: transparent; display: grid; place-items: center; cursor: pointer; color: transparent; transition: .15s; }
+.check-btn .ic { stroke-width: 3; width: 20px; height: 20px; }
+@media (hover: hover) { .check-btn:hover { border-color: var(--accent); color: var(--muted); } }
+.check-btn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.rest { position: fixed; bottom: 24px; left: calc(50% + 116px); transform: translate(-50%, 120px); background: var(--surface-3); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px 12px 12px; display: flex; align-items: center; gap: 14px; box-shadow: 0 16px 40px rgba(0, 0, 0, .4); z-index: 40; opacity: 0; pointer-events: none; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.rest.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.rest > div:nth-child(2) { display: flex; flex-direction: column; min-width: 70px; }
+.rest b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.rest-ring { width: 42px; height: 42px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--f) * 360deg), var(--track) 0); -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px); mask: radial-gradient(circle, transparent 15px, #000 16px); }
+.row-card { flex-direction: row; align-items: center; gap: 14px; cursor: pointer; text-align: left; padding: 14px 18px; }
+@media (hover: hover) { .row-card:hover { border-color: var(--muted-2); } }
+.row-card h3 { font-size: 15px; }
+.date-badge { width: 48px; height: 52px; border-radius: 13px; background: var(--surface-2); display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; }
+.date-badge b { font-size: 19px; line-height: 1; }
+.date-badge span { font-size: 11px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+.detail-ex { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.detail-ex:last-child { border: 0; }
+/* αλλαγή παλιάς προπόνησης */
+.sedit-ex { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sedit-ex:last-child { border-bottom: 0; }
+.sedit-ex .btn.small { align-self: flex-start; }
+.sedit-ex .set-row .icon-btn.sm { justify-self: center; }
+.set-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.set-chip { padding: 5px 10px; border-radius: 9px; background: var(--surface-2); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.good-chip { background: var(--accent-soft); color: var(--accent); }
+.finish { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+.finish-ic { width: 72px; height: 72px; border-radius: 22px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; align-self: center; }
+.finish-ic .ic { width: 36px; height: 36px; }
+.pr { background: rgba(255, 159, 69, .12); border-radius: 14px; padding: 12px 14px; color: var(--kcal); display: flex; flex-direction: column; gap: 4px; }
+.pr b { display: flex; align-items: center; gap: 6px; }
+.pr p { color: var(--text); font-size: 14px; }
+
+/* προπονήσεις: λίστα, φτιάξιμο, βιβλιοθήκη ασκήσεων */
+.plan-card .card-head { align-items: flex-start; }
+.plan-card .grow { gap: 2px; }
+.plan-card .btn.primary { align-self: flex-start; }
+.tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tpl { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; }
+@media (hover: hover) { .tpl:hover { border-color: var(--accent); } }
+.tpl b { font-size: 15px; display: flex; align-items: center; gap: 6px; }
+.tpl span { font-size: 12.5px; color: var(--muted); }
+.tpl small { font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 4px; }
+.tpl.blank { border-style: dashed; background: transparent; }
+.ed-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
+.ed-list { display: flex; flex-direction: column; gap: 6px; }
+.ed-row { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: var(--surface-2); }
+.ed-row .ex-num { width: 28px; height: 28px; font-size: 13px; border-radius: 9px; background: var(--surface-3); }
+.ed-row .grow b { font-size: 14px; font-weight: 650; line-height: 1.25; }
+.stepper-sm { display: flex; align-items: center; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1px; }
+.stepper-sm b { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; font-size: 14px; }
+.stepper-sm b small { font-size: 11px; color: var(--muted); }
+.stepper-sm .icon-btn.sm { width: 26px; height: 26px; }
+.ed-act { display: flex; }
+.chips.scroll-x { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.chips.scroll-x::-webkit-scrollbar { display: none; }
+.chips.scroll-x .chip { flex: none; }
+.pick-item.chosen { border-color: var(--accent); background: var(--accent-soft); }
+.pick-check { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--accent); border: 1.5px solid var(--line); flex: none; }
+.pick-item.chosen .pick-check { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.lib-search { margin-bottom: -6px; }
+.lib-card { gap: 4px; padding: 16px 18px; }
+.lib-card h3 { margin-bottom: 4px; }
+.lib-row { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+.lib-card .lib-row:last-of-type { border-bottom: 0; }
+.lib-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 0; background: none; border: 0; text-align: left; cursor: pointer; }
+.lib-main b { font-weight: 650; font-size: 14.5px; }
+.lib-card .tip { margin: 2px 0 8px; }
+.push-right { margin-left: auto; }
+.chips.days { flex-wrap: nowrap; gap: 6px; }
+.chips.days .chip { flex: 1; padding: 8px 0; text-align: center; min-width: 0; }
+
+/* διατροφή */
+.date-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px; }
+.date-nav .center { display: flex; flex-direction: column; }
+.totals { gap: 10px; }
+.tot-row { display: flex; align-items: baseline; gap: 8px; }
+.tot-label { display: flex; align-items: center; gap: 8px; flex: 1; font-weight: 650; }
+.tot-row > b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.meal { gap: 6px; padding: 16px 18px; }
+.meal .card-head { margin-bottom: 4px; }
+.food-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.food-row b { font-weight: 650; font-size: 14.5px; }
+.kcal-tag, .p-tag { font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+.kcal-tag { color: var(--kcal); background: rgba(255, 159, 69, .12); }
+.kcal-tag::after { content: ' kcal'; font-weight: 600; opacity: .7; }
+.p-tag { color: var(--protein); background: rgba(76, 201, 240, .12); }
+.add-line { border: 1.5px dashed var(--line); background: none; border-radius: 12px; padding: 9px; color: var(--muted); font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; font-size: 14px; }
+@media (hover: hover) { .add-line:hover { border-color: var(--accent); color: var(--accent); } }
+.stepper { display: flex; align-items: center; justify-content: center; gap: 22px; }
+.stepper b { font-size: 34px; font-weight: 850; min-width: 50px; text-align: center; }
+.tipcard { background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface); }
+.picker { display: flex; flex-direction: column; gap: 12px; }
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.search:focus-within { border-color: var(--accent); }
+.search .ic { color: var(--muted); }
+.search input { border: 0 !important; background: transparent !important; padding: 11px 0 !important; }
+.qty { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.qty .seg { flex: 1; }
+.pick-list { display: flex; flex-direction: column; gap: 4px; max-height: 330px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
+.pick-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: var(--surface-2); cursor: pointer; text-align: left; }
+@media (hover: hover) { .pick-item:hover { border-color: var(--accent); } }
+.pick-item b { font-weight: 650; font-size: 14.5px; }
+.pick-item .add-ic { color: var(--accent); }
+.good { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 1px 7px; border-radius: 99px; margin-left: 4px; vertical-align: 1px; }
+.custom { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.hand { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.hand div { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.hand-v { font-size: 18px; font-weight: 800; color: var(--accent); }
+.day-line { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.day-line:last-child { border: 0; }
+.day-line span { color: var(--muted); font-size: 14px; }
+
+/* λίστα */
+.add-bar { flex-direction: row; align-items: center; gap: 10px; padding: 12px; }
+.add-bar input { flex: 1; }
+.shop-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.shop-row .check-btn { width: 32px; height: 32px; border-radius: 10px; }
+.shop-row .check-btn .ic { width: 16px; height: 16px; }
+.shop-row.done .grow { text-decoration: line-through; color: var(--muted); }
+.shop-row .grow { display: block; font-weight: 550; }
+
+/* πρόοδος / ρυθμίσεις */
+.tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tbl th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.tbl td { padding: 8px 6px; border-bottom: 1px solid var(--line); }
+.tbl tr:last-child td { border: 0; }
+.tbl .end { text-align: right; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.kv:last-child { border: 0; }
+.kv span { color: var(--muted); }
+.set-line { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.set-line .grow span { word-break: break-all; }
+.danger-zone { border-color: var(--warn-soft); }
+
+/* βελτιώσεις Σήμερα */
+.hero-ex { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+.nutri-msg { margin: 2px 0 4px; }
+.week .mini-stats { margin-top: 4px; }
+.hero .btn.lg { margin-top: 4px; }
+
+
+/* πληκτρολόγιο ανοιχτό (iPhone): η εφαρμογή χωράει πάνω από το πληκτρολόγιο */
+html.kb-open .app { height: var(--vvh, 100dvh); }
+html.kb-open .side, html.kb-open .rest, html.kb-open .update-banner { display: none; }
+html.kb-open .modal { bottom: auto; height: var(--vvh, 100dvh); }
+html.kb-open .sheet, html.kb-open .sheet.wide { max-height: calc(var(--vvh, 100dvh) - 12px); }
+html.kb-open .sheet-body { padding-bottom: 20px; }
+
+/* ---------- 5. μικρές οθόνες ---------- */
+
+@media all {
+  .today-grid, .food-grid { grid-template-columns: 1fr; }
+}
+@media all {
+  .app { grid-template-columns: 76px 1fr; }
+  .side { padding: 18px 10px; align-items: center; }
+  .brand span, #nav button span { display: none; }
+  .brand { padding: 0; }
+  #nav button { justify-content: center; padding: 12px; }
+  .nav-dot { left: auto; right: 10px; }
+  .two-col, .guide-grid { grid-template-columns: 1fr; }
+  .rest { left: calc(50% + 38px); }
+}
+@media all {
+  body { font-size: 14.5px; }
+  /* στο iPhone (εφαρμογή από την αρχική οθόνη) το 100vh δεν πιάνει όλη την οθόνη: η εφαρμογή «κολλάει» στις άκρες */
+  .app { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; position: fixed; inset: 0; height: auto; }
+  /* κάτω μενού: φτάνει ως το τέλος της οθόνης, και τα κουμπιά πέφτουν πάνω στη γραμμή «σύρε προς τα πάνω»
+     του iPhone (επιλογή του Τάσου, 25/12: να πιάνει όλη την οθόνη, χωρίς κενό από κάτω) */
+  .side { order: 2; flex-direction: row; padding: 6px max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); border-right: 0; border-top: 1px solid var(--line); }
+  .brand { display: none; }
+  #nav { flex-direction: row; justify-content: space-around; }
+  #nav button { flex-direction: column; gap: 3px; padding: 7px 4px; flex: 1; }
+  #nav button span { display: block; font-size: 10.5px; }
+  #nav .nav-settings { margin-top: 0; }
+  .page { padding: calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 110px max(14px, env(safe-area-inset-left)); gap: 14px; }
+  .card { padding: 16px; gap: 13px; }
+  .hero { padding: 20px; }
+  .hero h2 { font-size: 23px; }
+  /* μεγάλα ελληνικά κείμενα: το κουμπί πάει σε δεύτερη γραμμή αντί να βγει έξω από την οθόνη */
+  .btn { white-space: normal; text-align: center; }
+  .update-banner:not(.hidden) + .page { padding-top: 16px; }
+  .update-banner:not(.hidden) { margin-top: calc(12px + env(safe-area-inset-top)); }
+  /* στο iPhone, πεδία κάτω από 16px κάνουν «ζουμ» όταν τα πατάς */
+  input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px; }
+  .num-in { font-size: 17px !important; padding: 12px 6px !important; }
+  .check-btn { width: 46px; height: 46px; }
+  .session-head h1 { font-size: 32px; }
+  .set-card { padding: 14px; }
+  /* τα παράθυρα ανοίγουν από κάτω, όπως στις εφαρμογές του κινητού */
+  .modal { align-items: flex-end; padding: 0; }
+  .sheet, .sheet.wide { max-width: none; border-radius: 22px 22px 0 0; max-height: calc(100dvh - 24px - env(safe-area-inset-top)); border-bottom: 0; }
+  .sheet-body { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .pick-list { max-height: none; }
+  /* --nav-h: το πραγματικό ύψος του κάτω μενού (το μετράει η εφαρμογή), ώστε να μην το κρύβουν */
+  .toast { bottom: calc(var(--nav-h, 90px) + 12px); }
+  .rest { bottom: calc(var(--nav-h, 90px) + 10px); transform: translate(-50%, 16px); }
+  .page-head .btn.primary { width: 100%; }
+  .tabs { align-self: stretch; } .tab { flex: 1; padding: 8px 6px; }
+  .tpl-grid { grid-template-columns: 1fr; }
+  .ed-row { flex-wrap: wrap; }
+  .ed-row .grow { flex-basis: calc(100% - 100px); }
+  .ed-row .stepper-sm:first-of-type { margin-left: 36px; }
+  .ed-act { margin-left: auto; }
+  .picker .chips, .picker .seg:not(.small) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .picker .chips::-webkit-scrollbar, .picker .seg::-webkit-scrollbar { display: none; }
+  .picker .chip, .picker .seg:not(.small) button { flex: none; }
+  .glasses { gap: 6px; } .glass { width: 30px; height: 40px; }
+  .setup.soft { flex-direction: row; align-items: center; flex-wrap: wrap; }
+  .setup.soft > div:nth-child(2) { flex-basis: calc(100% - 64px); }
+  .setup.soft .btn { width: 100%; }
+  h1 { font-size: 26px; letter-spacing: -.03em; }
+  .update-banner { margin: 12px 16px 0; }
+  .opts, .form .three { grid-template-columns: 1fr; }
+  .setup { flex-direction: column; align-items: flex-start; }
+  .rest { left: 50%; }
+  .set-row { grid-template-columns: 36px 1fr 46px; gap: 6px; } .set-row.w { grid-template-columns: 36px 1fr 1fr 46px; }
+  .ex-actions .icon-btn { width: 34px; height: 34px; }
+  .add-bar { flex-wrap: wrap; }
+  .add-bar input { flex-basis: 100%; }
+}
+
+/* iPhone, εφαρμογή από την αρχική οθόνη: το «100%» του Safari αφήνει απ' έξω τη λωρίδα της κάτω γραμμής
+   (το ύψος βγαίνει μικρότερο κατά το πάνω περιθώριο). Το 100vh εκεί είναι όλη η οθόνη, οπότε το χρησιμοποιούμε. */
+@media all {
+  html, body { height: 100vh; overflow: hidden; background: var(--surface); }
+  .app { position: absolute; top: 0; left: 0; right: 0; bottom: auto; height: 100vh; }
+}
+  body{overflow:visible;display:flex;gap:80px;padding:40px;background:#2a2d33;width:auto;height:auto}
+  .screen .app{height:844px!important;width:390px!important}
+  .screen .main{overflow:hidden}
+  </style></head><body><div class="screen" data-name="ENYO · Σήμερα" style="width:390px;height:844px;overflow:hidden;position:relative;background:var(--bg)"><div class="app">
+    <aside class="side">
+      <div class="brand"><span>EN<b>YO</b></span></div>
+      <nav id="nav" aria-label="Μενού"><button class="on " data-page="today" data-action="go" aria-label="Σήμερα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M10 20v-6h4v6"></path></svg><span>Σήμερα</span></button><button class=" " data-page="workout" data-action="go" aria-label="Προπόνηση">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"></path></svg><span>Προπόνηση</span></button><button class=" " data-page="food" data-action="go" aria-label="Διατροφή">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8M17 3c-2 1.5-3 4-3 7h3v11"></path></svg><span>Διατροφή</span></button><button class=" " data-page="progress" data-action="go" aria-label="Πρόοδος">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 6-7"></path></svg><span>Πρόοδος</span></button><button class=" " data-page="shop" data-action="go" aria-label="Λίστα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path><circle cx="10" cy="20.5" r="1"></circle><circle cx="17" cy="20.5" r="1"></circle></svg><span>Λίστα</span></button><button class=" nav-settings" data-page="settings" data-action="go" aria-label="Ρυθμίσεις">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg><span>Ρυθμίσεις</span></button></nav>
+    </aside>
+    <main class="main" data-route="today">
+      <div id="update-banner" class="update-banner hidden"></div>
+      <div id="page" class="page">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Σάββατο 26 Δεκεμβρίου</p>
+        <h1>Καλησπέρα, Νίκο</h1>
+      </div>
+    </header>
+    
+    <div class="grid today-grid">
+      <div class="col">
+        
+      <div class="card hero restday">
+        <div class="hero-top">
+          <span class="pill">Ξεκούραση</span>
+        </div>
+        <h2>Σήμερα ξεκουράζεσαι</h2>
+        <p class="muted">
+          Επόμενη προπόνηση: <b>Δευτέρα</b>. 
+          Ένα περπάτημα 30′ μετράει κι αυτό.
+        </p>
+        <button class="btn ghost" data-action="workout-start" data-id="">
+          <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg> Θέλω να γυμναστώ πάντως
+        </button>
+      </div>
+        
+        
+    <div class="card week">
+      <div class="card-head">
+        <h3>Η εβδομάδα σου</h3>
+        <span class="muted">2/3 προπονήσεις</span>
+      </div>
+      <div class="weekdays">
+        <button class="wd  planned " data-action="day-open" data-date="2026-12-21" aria-label="Δευτέρα 21 Δεκεμβρίου"><span>Δε</span><i>21</i></button><button class="wd trained  " data-action="day-open" data-date="2026-12-22" aria-label="Τρίτη 22 Δεκεμβρίου, έγινε προπόνηση"><span>Τρ</span><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></i></button><button class="wd  planned " data-action="day-open" data-date="2026-12-23" aria-label="Τετάρτη 23 Δεκεμβρίου"><span>Τε</span><i>23</i></button><button class="wd trained  " data-action="day-open" data-date="2026-12-24" aria-label="Πέμπτη 24 Δεκεμβρίου, έγινε προπόνηση"><span>Πε</span><i><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></i></button><button class="wd  planned " data-action="day-open" data-date="2026-12-25" aria-label="Παρασκευή 25 Δεκεμβρίου"><span>Πα</span><i>25</i></button><button class="wd   now" data-action="day-open" data-date="2026-12-26" aria-label="Σάββατο 26 Δεκεμβρίου"><span>Σα</span><i>26</i></button><div class="wd    future"><span>Κυ</span><i>27</i></div>
+      </div>
+      <div class="mini-stats">
+        <div>
+          <b>5</b>
+          <span>εβδομάδες στη σειρά</span>
+        </div>
+        <div>
+          <b>18</b>
+          <span>προπονήσεις συνολικά</span>
+        </div>
+      </div>
+    </div>
+      </div>
+      <div class="col">
+        
+    <div class="card nutri">
+      <div class="card-head">
+        <h3>Διατροφή σήμερα</h3>
+        <button class="btn small ghost" data-action="go" data-page="food">Όλα <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+      </div>
+      <div class="rings">
+        <div class="ring" style="width:132px;height:132px">
+    <svg viewBox="0 0 132 132" width="132" height="132">
+      <circle cx="66" cy="66" r="60" stroke="var(--track)" stroke-width="12" fill="none"></circle>
+      <circle cx="66" cy="66" r="60" stroke="var(--kcal)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="376.99111843077515" stroke-dashoffset="155.00254662752945" transform="rotate(-90 66 66)"></circle>
+    </svg>
+    <div class="ring-in"><b>1.425</b><span>από 2.420 kcal</span></div></div>
+        <div class="ring" style="width:132px;height:132px">
+    <svg viewBox="0 0 132 132" width="132" height="132">
+      <circle cx="66" cy="66" r="60" stroke="var(--track)" stroke-width="12" fill="none"></circle>
+      <circle cx="66" cy="66" r="60" stroke="var(--protein)" stroke-width="12" fill="none" stroke-linecap="round" stroke-dasharray="376.99111843077515" stroke-dashoffset="105.1005542291858" transform="rotate(-90 66 66)"></circle>
+    </svg>
+    <div class="ring-in"><b>119<small>g</small></b><span>από 165 g</span></div></div>
+      </div>
+      <p class="center muted small nutri-msg">
+        Σου μένουν <b class="txt">995 kcal</b> και <b class="txt">46 g</b> πρωτεΐνη
+      </p>
+      <button class="btn primary block" data-action="food-add" data-date="2026-12-26">
+        <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Πρόσθεσε φαγητό
+      </button>
+    </div>
+        
+    <div class="card water">
+      <div class="card-head">
+        <h3><svg class="ic blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"></path></svg> Νερό</h3>
+        <span class="muted">5/8 ποτήρια</span>
+      </div>
+      <div class="glasses">
+        <button class="glass on" data-action="water-set" data-n="1" aria-label="1 ποτήρια"></button><button class="glass on" data-action="water-set" data-n="2" aria-label="2 ποτήρια"></button><button class="glass on" data-action="water-set" data-n="3" aria-label="3 ποτήρια"></button><button class="glass on" data-action="water-set" data-n="4" aria-label="4 ποτήρια"></button><button class="glass on" data-action="water-set" data-n="4" aria-label="5 ποτήρια"></button><button class="glass " data-action="water-set" data-n="6" aria-label="6 ποτήρια"></button><button class="glass " data-action="water-set" data-n="7" aria-label="7 ποτήρια"></button><button class="glass " data-action="water-set" data-n="8" aria-label="8 ποτήρια"></button>
+      </div>
+    </div>
+        
+    <div class="card body">
+      <div class="card-head">
+        <h3><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"></rect><path d="M8.5 9.5a5 5 0 0 1 7 0L12 13z"></path></svg> Σώμα</h3>
+        <button class="btn small ghost" data-action="body-add"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Μέτρηση</button>
+      </div>
+      <div class="big-num">82,4<small> kg</small></div>
+           <p class="muted small">Τελευταία: 26 Δεκ · μέση 91,2 cm</p>
+           <p class="small">Από την αρχή: <span class="delta down">-3,6 kg</span> · μέση <span class="delta down">-4,8 cm</span></p>
+    </div>
+      </div>
+    </div>
+    
+    <div class="card setup soft">
+      <div class="setup-ic"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"></path></svg></div>
+      <div>
+        <h3>Ώρα για αντίγραφο</h3>
+        <p class="muted">Τα δεδομένα είναι μόνο σε αυτό το κινητό.</p>
+      </div>
+      <button class="btn primary" data-action="web-export">Αντίγραφο</button>
+    </div></div>
+    </main>
+  </div></div>
+<div class="screen" data-name="ENYO · Προπόνηση" style="width:390px;height:844px;overflow:hidden;position:relative;background:var(--bg)"><div class="app">
+    <aside class="side">
+      <div class="brand"><span>EN<b>YO</b></span></div>
+      <nav id="nav" aria-label="Μενού"><button class=" " data-page="today" data-action="go" aria-label="Σήμερα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M10 20v-6h4v6"></path></svg><span>Σήμερα</span></button><button class="on " data-page="workout" data-action="go" aria-label="Προπόνηση">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"></path></svg><span>Προπόνηση</span></button><button class=" " data-page="food" data-action="go" aria-label="Διατροφή">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8M17 3c-2 1.5-3 4-3 7h3v11"></path></svg><span>Διατροφή</span></button><button class=" " data-page="progress" data-action="go" aria-label="Πρόοδος">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 6-7"></path></svg><span>Πρόοδος</span></button><button class=" " data-page="shop" data-action="go" aria-label="Λίστα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path><circle cx="10" cy="20.5" r="1"></circle><circle cx="17" cy="20.5" r="1"></circle></svg><span>Λίστα</span></button><button class=" nav-settings" data-page="settings" data-action="go" aria-label="Ρυθμίσεις">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg><span>Ρυθμίσεις</span></button></nav>
+    </aside>
+    <main class="main" data-route="workout">
+      <div id="update-banner" class="update-banner hidden"></div>
+      <div id="page" class="page"><header class="page-head"><div><p class="eyebrow">Προπόνηση</p><h1>Οι προπονήσεις σου</h1></div><button class="btn primary" data-action="workout-new"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Νέα προπόνηση</button></header>
+    <div class="tabs"><button class="tab on" data-action="workout-tab" data-k="plans">Προπονήσεις</button><button class="tab " data-action="workout-tab" data-k="library">Ασκήσεις</button><button class="tab " data-action="workout-tab" data-k="history">Ιστορικό</button></div>
+    <div class="grid two-col plans"><div class="card plan-card">
+      <div class="card-head"><div class="grow"><h3>Όλο το σώμα</h3><span class="muted small">Δε · Τε · Πα · 7 ασκήσεις</span></div>
+        <button class="icon-btn" data-action="workout-edit" data-id="wmy4ypylig1qf8" aria-label="Αλλαγή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="m13.5 6.5 4 4"></path></svg></button></div>
+      <div class="set-chips"><span class="set-chip">Ζέσταμα</span><span class="set-chip">Καθίσματα</span><span class="set-chip">Πιέσεις στήθους</span><span class="set-chip">Κωπηλατική</span><span class="set-chip">Πιέσεις ώμων</span><span class="set-chip">Έλξεις τροχαλίας</span><span class="set-chip">Σανίδα</span></div>
+      <button class="btn primary" data-action="workout-start" data-id="wmy4ypylig1qf8"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg> Έναρξη</button>
+    </div></div>
+    <div class="row gap wrap">
+      <label class="inline-field">Ξεκούραση ανάμεσα στα σετ
+        <select data-field="rest"><option value="60">1:00</option><option value="90" selected="">1:30</option><option value="120">2:00</option><option value="150">2:30</option><option value="180">3:00</option></select></label>
+    </div>
+    <div class="card rules">
+      <h3>Βασικοί κανόνες</h3>
+      <ul>
+        <li>Διάλεξε βάρος που σου αφήνει <b>2–3 επαναλήψεις «στην άκρη»</b>. Όχι μέχρι εξάντλησης.</li>
+        <li>Όταν βγάζεις άνετα όλα τα σετ, <b>ανέβασε λίγο το βάρος</b>. Η εφαρμογή σού το θυμίζει.</li>
+        <li>Για <b>upper / lower</b>: φτιάξε δύο προπονήσεις (υπάρχουν έτοιμες) και βάλε σε καθεμία τις μέρες της.</li>
+        <li>Αν δεν ξέρεις μια άσκηση, δες πώς γίνεται στις «Ασκήσεις» ή ζήτα από τον γυμναστή να σου τη δείξει.</li>
+      </ul>
+    </div></div>
+    </main>
+  </div></div>
+<div class="screen" data-name="ENYO · Διατροφή" style="width:390px;height:844px;overflow:hidden;position:relative;background:var(--bg)"><div class="app">
+    <aside class="side">
+      <div class="brand"><span>EN<b>YO</b></span></div>
+      <nav id="nav" aria-label="Μενού"><button class=" " data-page="today" data-action="go" aria-label="Σήμερα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M10 20v-6h4v6"></path></svg><span>Σήμερα</span></button><button class=" " data-page="workout" data-action="go" aria-label="Προπόνηση">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"></path></svg><span>Προπόνηση</span></button><button class="on " data-page="food" data-action="go" aria-label="Διατροφή">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8M17 3c-2 1.5-3 4-3 7h3v11"></path></svg><span>Διατροφή</span></button><button class=" " data-page="progress" data-action="go" aria-label="Πρόοδος">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 6-7"></path></svg><span>Πρόοδος</span></button><button class=" " data-page="shop" data-action="go" aria-label="Λίστα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path><circle cx="10" cy="20.5" r="1"></circle><circle cx="17" cy="20.5" r="1"></circle></svg><span>Λίστα</span></button><button class=" nav-settings" data-page="settings" data-action="go" aria-label="Ρυθμίσεις">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg><span>Ρυθμίσεις</span></button></nav>
+    </aside>
+    <main class="main" data-route="food">
+      <div id="update-banner" class="update-banner hidden"></div>
+      <div id="page" class="page"><header class="page-head"><div><p class="eyebrow">Διατροφή</p><h1>Τι έφαγες</h1></div>
+      <button class="btn primary" data-action="food-add" data-date="2026-12-26"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Πρόσθεσε φαγητό</button></header>
+    <div class="tabs"><button class="tab on" data-action="food-tab" data-k="log">Ημερολόγιο</button><button class="tab " data-action="food-tab" data-k="guide">Οδηγός</button></div>
+    <div class="date-nav">
+      <button class="icon-btn" data-action="food-day" data-n="-1" aria-label="Προηγούμενη μέρα"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+      <div class="center"><b>Σήμερα</b><span class="muted small">Σάββατο 26 Δεκεμβρίου</span></div>
+      <button class="icon-btn" data-action="food-day" data-n="1" disabled="" aria-label="Επόμενη μέρα"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+    </div>
+    <div class="grid food-grid">
+      <div class="col">
+        <div class="card totals">
+          <div class="tot-row"><div class="tot-label"><svg class="ic kcal-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4 0-7-2.7-7-6.6 0-3.1 2-5.2 3.6-6.9.3 1.7 1.2 2.9 2.4 3.4C11 7.7 12.6 5 15 3c0 3.2 4 5.6 4 10.6 0 4.2-3 7.4-7 7.4z"></path></svg> Θερμίδες</div><b>1.425</b><span class="muted">/ 2.420 kcal</span></div>
+          <div class="bar"><i style="width:58.88429752066116%;background:var(--kcal)"></i></div>
+          <div class="tot-row"><div class="tot-label"><svg class="ic prot-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg> Πρωτεΐνη</div><b>119</b><span class="muted">/ 165 g</span></div>
+          <div class="bar"><i style="width:72.12121212121212%;background:var(--protein)"></i></div>
+          
+        </div>
+        <div class="card meal">
+            <div class="card-head"><h3>Πρωινό</h3><span class="muted small">150 kcal</span></div>
+            <div class="food-row">
+              <div class="grow"><b>Στραγγιστό γιαούρτι 2%</b><span class="muted small">200 g</span></div>
+              <span class="kcal-tag">150</span><span class="p-tag">20g</span>
+              <button class="icon-btn sm" data-action="food-del" data-id="a0" data-date="2026-12-26" aria-label="Αφαίρεση"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+            <button class="add-line" data-action="food-add" data-date="2026-12-26" data-meal="breakfast"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Πρόσθεσε στο πρωινό</button>
+          </div><div class="card meal">
+            <div class="card-head"><h3>Μεσημεριανό</h3><span class="muted small">375 kcal</span></div>
+            <div class="food-row">
+              <div class="grow"><b>Κοτόπουλο ψητό (στήθος)</b><span class="muted small">1,5 × 150 g</span></div>
+              <span class="kcal-tag">375</span><span class="p-tag">69g</span>
+              <button class="icon-btn sm" data-action="food-del" data-id="b0" data-date="2026-12-26" aria-label="Αφαίρεση"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+            <button class="add-line" data-action="food-add" data-date="2026-12-26" data-meal="lunch"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Πρόσθεσε στο μεσημεριανό</button>
+          </div><div class="card meal">
+            <div class="card-head"><h3>Βραδινό</h3><span class="muted small">900 kcal</span></div>
+            <div class="food-row">
+              <div class="grow"><b>Ένα πολύ πολύ μεγάλο όνομα φαγητού για να δούμε ότι χωράει σωστά στην οθόνη χωρίς πρόβλημα</b><span class="muted small">1 μερίδα</span></div>
+              <span class="kcal-tag">900</span><span class="p-tag">30g</span>
+              <button class="icon-btn sm" data-action="food-del" data-id="c0" data-date="2026-12-26" aria-label="Αφαίρεση"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+            <button class="add-line" data-action="food-add" data-date="2026-12-26" data-meal="dinner"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Πρόσθεσε στο βραδινό</button>
+          </div><div class="card meal">
+            <div class="card-head"><h3>Σνακ</h3><span class="muted small"></span></div>
+            
+            <button class="add-line" data-action="food-add" data-date="2026-12-26" data-meal="snack"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Πρόσθεσε στο σνακ</button>
+          </div>
+      </div>
+      <div class="col">
+        <div class="card">
+          <div class="card-head"><h3>Τελευταίες 7 μέρες</h3><span class="muted small">θερμίδες</span></div>
+          <div class="bars"><div class="bars-col" title="20 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Κυ</span></div><div class="bars-col" title="21 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Δε</span></div><div class="bars-col" title="22 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Τρ</span></div><div class="bars-col" title="23 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Τε</span></div><div class="bars-col" title="24 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Πε</span></div><div class="bars-col" title="25 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Πα</span></div><div class="bars-col" title="26 Δεκ: 1.425 kcal">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:52.57526564344745%;background:var(--kcal)"></i></div>
+    <span class="bars-v">1.425</span><span class="bars-l">Σα</span></div></div>
+          <p class="small">Μέσος όρος: <b>1.425 kcal</b> · <b>119 g</b> πρωτεΐνη <span class="delta down">εντός στόχου</span></p>
+        </div>
+        <div class="card water">
+          <div class="card-head"><h3><svg class="ic blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"></path></svg> Νερό</h3><span class="muted">5/8 ποτήρια</span></div>
+          <div class="stepper"><button class="icon-btn" data-action="water-step" data-n="-1" data-date="2026-12-26" aria-label="Λιγότερο"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"></path></svg></button><b>5</b><button class="icon-btn" data-action="water-step" data-n="1" data-date="2026-12-26" aria-label="Περισσότερο"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+        </div>
+        <div class="card tipcard"><h3><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg> Θυμήσου</h3><p class="muted">Βάλε πρωτεΐνη σε κάθε γεύμα. Δεν χρειάζεται να είσαι τέλειος. Αν τρως σωστά τα περισσότερα γεύματα της εβδομάδας, είσαι μια χαρά.</p></div>
+      </div>
+    </div></div>
+    </main>
+  </div></div>
+<div class="screen" data-name="ENYO · Πρόοδος" style="width:390px;height:844px;overflow:hidden;position:relative;background:var(--bg)"><div class="app">
+    <aside class="side">
+      <div class="brand"><span>EN<b>YO</b></span></div>
+      <nav id="nav" aria-label="Μενού"><button class=" " data-page="today" data-action="go" aria-label="Σήμερα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h14V9.5"></path><path d="M10 20v-6h4v6"></path></svg><span>Σήμερα</span></button><button class=" " data-page="workout" data-action="go" aria-label="Προπόνηση">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"></path></svg><span>Προπόνηση</span></button><button class=" " data-page="food" data-action="go" aria-label="Διατροφή">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8M17 3c-2 1.5-3 4-3 7h3v11"></path></svg><span>Διατροφή</span></button><button class="on " data-page="progress" data-action="go" aria-label="Πρόοδος">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 15 4-4 3 3 6-7"></path></svg><span>Πρόοδος</span></button><button class=" " data-page="shop" data-action="go" aria-label="Λίστα">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"></path><circle cx="10" cy="20.5" r="1"></circle><circle cx="17" cy="20.5" r="1"></circle></svg><span>Λίστα</span></button><button class=" nav-settings" data-page="settings" data-action="go" aria-label="Ρυθμίσεις">
+    <svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg><span>Ρυθμίσεις</span></button></nav>
+    </aside>
+    <main class="main" data-route="progress">
+      <div id="update-banner" class="update-banner hidden"></div>
+      <div id="page" class="page"><header class="page-head"><div><p class="eyebrow">Πρόοδος</p><h1>Πώς πας</h1></div>
+      <button class="btn primary" data-action="body-add"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg> Νέα μέτρηση</button></header>
+    <div class="grid two-col">
+      <div class="card"><div class="card-head"><h3>Κιλά</h3><span class="delta down">-3,6 kg</span></div><svg class="chart" viewBox="0 0 640 180" preserveAspectRatio="none" role="img">
+    <defs><linearGradient id="gmy4ypzz8axtvw" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"></stop><stop offset="1" stop-color="var(--accent)" stop-opacity="0"></stop></linearGradient></defs>
+    <line x1="44" x2="626" y1="130.66666666666669" y2="130.66666666666669" class="grid"></line><text x="36" y="134.66666666666669" text-anchor="end" class="axis">82</text><line x1="44" x2="626" y1="84" y2="84" class="grid"></line><text x="36" y="88" text-anchor="end" class="axis">84</text><line x1="44" x2="626" y1="37.33333333333333" y2="37.33333333333333" class="grid"></line><text x="36" y="41.33333333333333" text-anchor="end" class="axis">86</text>
+    
+    <path d="M44.0,37.3L141.0,51.3L238.0,65.3L335.0,79.3L432.0,93.3L529.0,107.3L626.0,121.3L626.0,154L44.0,154Z" fill="url(#gmy4ypzz8axtvw)"></path>
+    <path d="M44.0,37.3L141.0,51.3L238.0,65.3L335.0,79.3L432.0,93.3L529.0,107.3L626.0,121.3" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+    <circle cx="44" cy="37.33333333333333" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>14 Νοε: 86 kg</title></circle><circle cx="141" cy="51.3333333333332" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>21 Νοε: 85,4 kg</title></circle><circle cx="238" cy="65.3333333333334" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>28 Νοε: 84,8 kg</title></circle><circle cx="335" cy="79.33333333333327" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>5 Δεκ: 84,2 kg</title></circle><circle cx="432" cy="93.33333333333346" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>12 Δεκ: 83,6 kg</title></circle><circle cx="529" cy="107.33333333333334" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>19 Δεκ: 83 kg</title></circle><circle cx="626" cy="121.3333333333332" r="3.5" fill="var(--surface)" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"><title>26 Δεκ: 82,4 kg</title></circle>
+    <text x="44" y="174" text-anchor="start" class="axis">14 Νοε</text><text x="335" y="174" text-anchor="middle" class="axis">5 Δεκ</text><text x="626" y="174" text-anchor="end" class="axis">26 Δεκ</text>
+  </svg></div>
+      <div class="card"><div class="card-head"><h3>Μέση</h3><span class="delta down">-4,8 cm</span></div><svg class="chart" viewBox="0 0 640 180" preserveAspectRatio="none" role="img">
+    <defs><linearGradient id="gmy4ypzz9to2u4" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--protein)" stop-opacity=".28"></stop><stop offset="1" stop-color="var(--protein)" stop-opacity="0"></stop></linearGradient></defs>
+    <line x1="44" x2="626" y1="154" y2="154" class="grid"></line><text x="36" y="158" text-anchor="end" class="axis">90</text><line x1="44" x2="626" y1="114" y2="114" class="grid"></line><text x="36" y="118" text-anchor="end" class="axis">92</text><line x1="44" x2="626" y1="74" y2="74" class="grid"></line><text x="36" y="78" text-anchor="end" class="axis">94</text><line x1="44" x2="626" y1="34.00000000000001" y2="34.00000000000001" class="grid"></line><text x="36" y="38.00000000000001" text-anchor="end" class="axis">96</text>
+    
+    <path d="M44.0,34.0L141.0,50.0L238.0,66.0L335.0,82.0L432.0,98.0L529.0,114.0L626.0,130.0L626.0,154L44.0,154Z" fill="url(#gmy4ypzz9to2u4)"></path>
+    <path d="M44.0,34.0L141.0,50.0L238.0,66.0L335.0,82.0L432.0,98.0L529.0,114.0L626.0,130.0" fill="none" stroke="var(--protein)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+    <circle cx="44" cy="34.00000000000001" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>14 Νοε: 96 cm</title></circle><circle cx="141" cy="49.99999999999995" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>21 Νοε: 95,2 cm</title></circle><circle cx="238" cy="65.99999999999989" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>28 Νοε: 94,4 cm</title></circle><circle cx="335" cy="82.00000000000011" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>5 Δεκ: 93,6 cm</title></circle><circle cx="432" cy="98.00000000000006" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>12 Δεκ: 92,8 cm</title></circle><circle cx="529" cy="114" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>19 Δεκ: 92 cm</title></circle><circle cx="626" cy="129.99999999999994" r="3.5" fill="var(--surface)" stroke="var(--protein)" stroke-width="2" vector-effect="non-scaling-stroke"><title>26 Δεκ: 91,2 cm</title></circle>
+    <text x="44" y="174" text-anchor="start" class="axis">14 Νοε</text><text x="335" y="174" text-anchor="middle" class="axis">5 Δεκ</text><text x="626" y="174" text-anchor="end" class="axis">26 Δεκ</text>
+  </svg>
+        <p class="muted small">Η μεζούρα δείχνει την κοιλιά καλύτερα από τη ζυγαριά.</p></div>
+      <div class="card"><div class="card-head"><h3>Δύναμη</h3>
+        <select data-field="prog-ex" aria-label="Άσκηση"><option value="pulldown" selected="">Έλξεις τροχαλίας (18)</option><option value="squat">Καθίσματα (18)</option><option value="row">Κωπηλατική (18)</option><option value="chest">Πιέσεις στήθους (18)</option><option value="shoulder">Πιέσεις ώμων (18)</option></select></div>
+        <div class="seg small prog-mode"><button class="on" data-action="prog-mode" data-v="max">Μέγιστα κιλά</button><button class="" data-action="prog-mode" data-v="1rm">Εκτίμηση 1RM</button></div>
+          <svg class="chart" viewBox="0 0 640 180" preserveAspectRatio="none" role="img">
+    <defs><linearGradient id="gmy4ypzz9nx963" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--kcal)" stop-opacity=".28"></stop><stop offset="1" stop-color="var(--kcal)" stop-opacity="0"></stop></linearGradient></defs>
+    <line x1="44" x2="626" y1="137.52941176470588" y2="137.52941176470588" class="grid"></line><text x="36" y="141.52941176470588" text-anchor="end" class="axis">20</text><line x1="44" x2="626" y1="96.3529411764706" y2="96.3529411764706" class="grid"></line><text x="36" y="100.3529411764706" text-anchor="end" class="axis">30</text><line x1="44" x2="626" y1="55.17647058823529" y2="55.17647058823529" class="grid"></line><text x="36" y="59.17647058823529" text-anchor="end" class="axis">40</text><line x1="44" x2="626" y1="14" y2="14" class="grid"></line><text x="36" y="18" text-anchor="end" class="axis">50</text>
+    
+    <path d="M44.0,137.5L87.7,131.4L116.8,125.2L145.8,119.0L189.5,112.8L218.6,106.6L247.7,100.5L291.4,94.3L320.4,88.1L349.6,81.9L393.2,75.8L422.3,69.6L451.4,63.4L495.1,57.2L524.1,51.1L553.3,44.9L596.9,38.7L626.0,32.5L626.0,154L44.0,154Z" fill="url(#gmy4ypzz9nx963)"></path>
+    <path d="M44.0,137.5L87.7,131.4L116.8,125.2L145.8,119.0L189.5,112.8L218.6,106.6L247.7,100.5L291.4,94.3L320.4,88.1L349.6,81.9L393.2,75.8L422.3,69.6L451.4,63.4L495.1,57.2L524.1,51.1L553.3,44.9L596.9,38.7L626.0,32.5" fill="none" stroke="var(--kcal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+    <circle cx="44" cy="137.52941176470588" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>14 Νοε: 20 kg</title></circle><circle cx="87.65" cy="131.3529411764706" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>17 Νοε: 21,5 kg</title></circle><circle cx="116.75" cy="125.1764705882353" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>19 Νοε: 23 kg</title></circle><circle cx="145.85" cy="119" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>21 Νοε: 24,5 kg</title></circle><circle cx="189.5" cy="112.8235294117647" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>24 Νοε: 26 kg</title></circle><circle cx="218.6" cy="106.6470588235294" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>26 Νοε: 27,5 kg</title></circle><circle cx="247.7" cy="100.47058823529412" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>28 Νοε: 29 kg</title></circle><circle cx="291.35" cy="94.29411764705881" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>1 Δεκ: 30,5 kg</title></circle><circle cx="320.45" cy="88.11764705882354" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>3 Δεκ: 32 kg</title></circle><circle cx="349.55" cy="81.94117647058825" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>5 Δεκ: 33,5 kg</title></circle><circle cx="393.2" cy="75.76470588235294" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>8 Δεκ: 35 kg</title></circle><circle cx="422.3" cy="69.58823529411765" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>10 Δεκ: 36,5 kg</title></circle><circle cx="451.4" cy="63.41176470588235" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>12 Δεκ: 38 kg</title></circle><circle cx="495.05" cy="57.23529411764706" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>15 Δεκ: 39,5 kg</title></circle><circle cx="524.15" cy="51.058823529411754" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>17 Δεκ: 41 kg</title></circle><circle cx="553.25" cy="44.88235294117647" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>19 Δεκ: 42,5 kg</title></circle><circle cx="596.9" cy="38.70588235294118" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>22 Δεκ: 44 kg</title></circle><circle cx="626" cy="32.52941176470588" r="3.5" fill="var(--surface)" stroke="var(--kcal)" stroke-width="2" vector-effect="non-scaling-stroke"><title>24 Δεκ: 45,5 kg</title></circle>
+    <text x="44" y="174" text-anchor="start" class="axis">14 Νοε</text><text x="320.45" y="174" text-anchor="middle" class="axis">3 Δεκ</text><text x="626" y="174" text-anchor="end" class="axis">24 Δεκ</text>
+  </svg>
+          <p class="muted small">Τα περισσότερα κιλά που σήκωσες σε κάθε προπόνηση. Στη λίστα είναι μόνο οι ασκήσεις που έχεις κάνει με κιλά τουλάχιστον 2 φορές (σε παρένθεση πόσες).</p></div>
+      <div class="card week-sum">
+    <div class="card-head"><h3>Αυτή η εβδομάδα</h3><span class="muted small">21 Δεκ – 27 Δεκ</span></div>
+    <div class="mini-stats">
+      <div><b>2</b><span>προπονήσεις (πριν: 3)</span></div>
+      <div><b>13.425<small> kg</small></b><span>συνολικά κιλά <em class="vd-down">−5.025</em></span></div>
+    </div>
+    <p class="small"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"></path><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"></path></svg> <b>Ρεκόρ:</b> Καθίσματα 45,5 kg · Πιέσεις στήθους 45,5 kg · Κωπηλατική 45,5 kg · Πιέσεις ώμων 45,5 kg · Έλξεις τροχαλίας 45,5 kg</p>
+    
+    
+  </div>
+      <div class="card"><div class="card-head"><h3>Συνέπεια</h3><span class="muted small">προπονήσεις / εβδομάδα</span></div>
+        <div class="bars"><div class="bars-col" title="Εβδομάδα από 2 Νοε">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:0%;background:var(--muted-2)"></i></div>
+    <span class="bars-v"></span><span class="bars-l">2 Νοε</span></div><div class="bars-col" title="Εβδομάδα από 9 Νοε">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:29.761904761904763%;background:var(--muted-2)"></i></div>
+    <span class="bars-v">1</span><span class="bars-l">9 Νοε</span></div><div class="bars-col" title="Εβδομάδα από 16 Νοε">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:89.28571428571428%;background:var(--accent)"></i></div>
+    <span class="bars-v">3</span><span class="bars-l">16 Νοε</span></div><div class="bars-col" title="Εβδομάδα από 23 Νοε">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:89.28571428571428%;background:var(--accent)"></i></div>
+    <span class="bars-v">3</span><span class="bars-l">23 Νοε</span></div><div class="bars-col" title="Εβδομάδα από 30 Νοε">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:89.28571428571428%;background:var(--accent)"></i></div>
+    <span class="bars-v">3</span><span class="bars-l">30 Νοε</span></div><div class="bars-col" title="Εβδομάδα από 7 Δεκ">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:89.28571428571428%;background:var(--accent)"></i></div>
+    <span class="bars-v">3</span><span class="bars-l">7 Δεκ</span></div><div class="bars-col" title="Εβδομάδα από 14 Δεκ">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:89.28571428571428%;background:var(--accent)"></i></div>
+    <span class="bars-v">3</span><span class="bars-l">14 Δεκ</span></div><div class="bars-col" title="Εβδομάδα από 21 Δεκ">
+    <div class="bars-track"><span class="bars-goal" style="bottom:89.28571428571428%"></span><i style="height:59.523809523809526%;background:var(--muted-2)"></i></div>
+    <span class="bars-v">2</span><span class="bars-l">21 Δεκ</span></div></div>
+        <p class="muted small">Στόχος: 3 τη βδομάδα. Η συνέπεια μετράει περισσότερο από όλα.</p></div>
+    </div>
+    <div class="card"><div class="card-head"><h3>Μετρήσεις</h3></div>
+      <table class="tbl"><thead><tr><th>Ημερομηνία</th><th>Κιλά</th><th>Μέση</th><th></th></tr></thead><tbody>
+        <tr><td>26 Δεκ 2026</td><td>82,4 kg</td><td>91,2 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-12-26" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr><tr><td>19 Δεκ 2026</td><td>83 kg</td><td>92 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-12-19" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr><tr><td>12 Δεκ 2026</td><td>83,6 kg</td><td>92,8 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-12-12" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr><tr><td>5 Δεκ 2026</td><td>84,2 kg</td><td>93,6 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-12-05" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr><tr><td>28 Νοε 2026</td><td>84,8 kg</td><td>94,4 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-11-28" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr><tr><td>21 Νοε 2026</td><td>85,4 kg</td><td>95,2 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-11-21" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr><tr><td>14 Νοε 2026</td><td>86 kg</td><td>96 cm</td>
+          <td class="end"><button class="icon-btn sm" data-action="body-del" data-date="2026-11-14" aria-label="Διαγραφή"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button></td></tr>
+      </tbody></table>
+    </div></div>
+    </main>
+  </div></div></body></html>

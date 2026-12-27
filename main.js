@@ -271,7 +271,7 @@ ipcMain.handle('app:print', () => {
 // Μόνο αν πατήσει «Ενημέρωση τώρα» κατεβαίνει και μπαίνει η νέα έκδοση (βλ. updater.js).
 // Κάθε έκδοση (tag "v0.1.N") έχει ένα zip για Windows, ένα για Mac και το SHA256SUMS.txt.
 let pending = null;
-const REPO = 'demelistasos/ENYO'; // παλιό όνομα: GymTrack (το GitHub κάνει αυτόματα ανακατεύθυνση)
+const REPO = 'demelistasos/GymTrack'; // δουλεύει και μετά τη μετονομασία σε ENYO (το GitHub κάνει ανακατεύθυνση)
 const TAG = /^v(\d[\d.]*)$/;
 function send(status, extra = {}) {
   if (win && !win.isDestroyed()) win.webContents.send('update:status', { status, platform: process.platform, ...extra });
