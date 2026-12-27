@@ -23,6 +23,24 @@
 
 **Τα δεδομένα στο κινητό** κρατιούνται μόνο σε εκείνο το κινητό (δεν είναι τα ίδια με του υπολογιστή). Κάνε αντίγραφο μία φορά την εβδομάδα: Ρυθμίσεις → **«Αντίγραφο τώρα»** → «Αποθήκευση στα Αρχεία». Η εφαρμογή σού το θυμίζει. Νέες εκδόσεις έρχονται μόνες τους· όταν υπάρχει, εμφανίζεται «Άνοιγμα νέας έκδοσης».
 
+## iPhone και iPad ως εφαρμογή (από Mac, δωρεάν)
+
+Μία εφαρμογή για iPhone και iPad, με ειδοποίηση στο τέλος της ξεκούρασης ακόμα και με κλειδωμένη οθόνη. Θέλει Mac με **Xcode** (δωρεάν, από το App Store) και το δικό σου Apple ID. Με δωρεάν Apple ID η εφαρμογή λήγει σε **7 μέρες**· τότε την ξαναβάζεις με τα βήματα 4–6 (τα δεδομένα μένουν).
+
+1. Στο Mac εγκατάστησε **Xcode** (App Store), **Node.js** (nodejs.org, LTS) και **Git** (στο Τερματικό: `xcode-select --install`).
+2. Στο Τερματικό:
+   ```
+   git clone https://github.com/demelistasos/GymTrack.git
+   cd GymTrack
+   npm install
+   npm run ios
+   ```
+   Το `npm run ios` βάζει τον αριθμό έκδοσης, ετοιμάζει το project και ανοίγει το Xcode.
+3. Xcode → **Settings → Accounts → +** → Apple ID → σύνδεση με το Apple ID σου.
+4. Αριστερά πάτα **App** → καρτέλα **Signing & Capabilities** → **Team**: διάλεξε το όνομά σου («Personal Team»). Αν πει ότι το `gr.demelistasos.gymtrack` χρησιμοποιείται, άλλαξε το Bundle Identifier π.χ. σε `gr.demelistasos.gymtrack.ios`.
+5. Σύνδεσε το iPhone ή το iPad με καλώδιο, ξεκλείδωσέ το και πάτα **Εμπιστοσύνη**. Διάλεξέ το πάνω στο Xcode και πάτα **▶ (Run)**.
+6. Στη συσκευή, την πρώτη φορά: **Ρυθμίσεις → Γενικά → Διαχείριση VPN και συσκευών** → το Apple ID σου → **Εμπιστοσύνη**. Αν ζητήσει **Λειτουργία προγραμματιστή** (Ρυθμίσεις → Απόρρητο και ασφάλεια), ενεργοποίησέ την και κάνε επανεκκίνηση.
+
 ## Στον υπολογιστή: ποιο αρχείο κατεβάζω
 
 Άνοιξε την [τελευταία έκδοση](https://github.com/demelistasos/ENYO/releases/latest).
@@ -58,13 +76,16 @@
 ## Για προγραμματιστές
 
 Κάθε αλλαγή στο `main` φτιάχνει αυτόματα (GitHub Actions), αφού περάσουν οι δοκιμές:
-- μία έκδοση `v0.1.N` με zip για Windows και Mac (`release.yml`),
+- μία έκδοση `v0.1.N` με zip για Windows και Mac και APK για Android (`release.yml`). Ο αριθμός `N` είναι αυτός του `package.json`· αν η έκδοση υπάρχει ήδη, δεν φτιάχνεται νέα. Για νέα έκδοση: `npm version 0.1.N --no-git-tag-version`. Το APK θέλει το secret `ANDROID_DEBUG_KEYSTORE` (base64 του `%USERPROFILE%\.android\debug.keystore`), για να υπογράφεται με το ίδιο κλειδί με τον υπολογιστή,
 - την έκδοση για κινητό στο GitHub Pages, από το branch `gh-pages` (`web.yml`).
 
 ```
 npm install
 npm start        # τρέχει την εφαρμογή
 npm run dist     # φτιάχνει το zip τοπικά (dist/)
+npm run windows  # zip για Windows → ../Εκδόσεις/Windows/GymTrack-Windows-<έκδοση>.zip
+npm run android  # APK για Android → ../Εκδόσεις/Android/GymTrack-Android-<έκδοση>.apk (θέλει Android Studio)
+npm run ios      # iPhone/iPad: ανοίγει το Xcode (μόνο σε Mac)
 npm test         # δοκιμές (χρειάζεται playwright)
 ```
 

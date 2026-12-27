@@ -126,6 +126,14 @@ function loadCore() {
     d.workouts.forEach(w => { w.days = []; }); assert.strictEqual(C.hasSchedule(), false);
     d.workouts[0].days = [1]; assert.strictEqual(C.hasSchedule(), true);
   });
+  await t('νερό: τα παλιά ποτήρια γίνονται λίτρα μία φορά, τα νέα πεδία μένουν', () => {
+    const n = C.normalize({ water: { '2026-12-01': 6 }, exRest: { squat: 120 }, exStep: { squat: 5 }, settings: { theme: 'dark', themeV: 2, waterGoal: 10 } });
+    assert.strictEqual(n.water['2026-12-01'], 1.5); assert.strictEqual(n.settings.waterGoal, 2.5); assert.strictEqual(n.settings.waterUnit, 'L');
+    assert.strictEqual(n.settings.theme, 'dark'); assert.strictEqual(n.exRest.squat, 120); assert.strictEqual(n.exStep.squat, 5);
+    const again = C.normalize(JSON.parse(JSON.stringify(n)));
+    assert.strictEqual(again.water['2026-12-01'], 1.5, 'δεν μετατρέπεται δεύτερη φορά'); assert.strictEqual(again.settings.waterGoal, 2.5);
+    assert.strictEqual(C.freshData().settings.waterGoal, 2);
+  });
   await t('σύνολα ημέρας με μερίδες', () => {
     const d = C.freshData(); C.setDB(d);
     d.food['2026-01-01'] = [{ kcal: 250, p: 46, qty: 1.5 }, { kcal: 100, p: 0 }];

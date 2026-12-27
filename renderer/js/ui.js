@@ -145,6 +145,11 @@ async function exportCSV() {
   if (typeof isApp === 'function' && isApp() && window.gymtrack && window.gymtrack.saveAs) {
     const r = await window.gymtrack.saveAs(text, name, 'csv'); if (r && r.ok) toast(`${icon('check')} Αποθηκεύτηκε για Excel`); return;
   }
+  if (typeof canShareNative === 'function' && canShareNative()) {
+    try { await shareNative(name, '\uFEFF' + text, 'Προπονήσεις ENYO'); toast(`${icon('check')} Έτοιμο για Excel`); }
+    catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Δεν έγινε η εξαγωγή.', 'bad'); }
+    return;
+  }
   const file = new File(['\uFEFF' + text], name, { type: 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Προπονήσεις ENYO' }); toast(`${icon('check')} Έτοιμο για Excel`); }

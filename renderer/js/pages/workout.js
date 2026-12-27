@@ -442,7 +442,7 @@ function setDone(ei, si) {
     const g0 = e.ss ? DB.active.ex.map((x, i) => ({ x, i })).filter(o => o.x.ss === e.ss) : [], grp = g0.length > 1 ? g0 : [];
     const nextInGroup = grp.find(o => o.i > ei);
     if (nextInGroup) toast(`${icon('right')} Superset: τώρα «${esc(nextInGroup.x.name.split(' (')[0])}», χωρίς ξεκούραση`, 'accent');
-    else startRest(grp.length ? Math.max(...grp.map(o => restFor(o.x.id))) : restFor(e.id));
+    else startRest(grp.length ? Math.max(...grp.map(o => restFor(o.x.id))) : restFor(e.id), nextSetText(ei, si));
   } else s.pr = false;
   save(); render();
 }
@@ -505,7 +505,22 @@ function saveTarget(v) {
   if (it) it.reps = v;
   save(); closeModal(); render(); toast(`${icon('check')} Στόχος ${e.target.sets} × ${v}${it ? ` και στο «${esc(w.name)}»` : ''}`);
 }
-function startRest(sec) { restTotal = sec; restEnd = Date.now() + sec * 1000; tick(); }
+// κείμενο για την ειδοποίηση: ποιο σετ ακολουθεί, π.χ. «Επόμενο: Πάγκος · σετ 3/4 · 60 kg × 8»
+// σε superset ξαναπιάνεις πρώτα την ομάδα από την αρχή, μετά πας στις επόμενες ασκήσεις
+function nextSetText(ei, si) {
+  const ex = DB.active.ex, ss = ex[ei].ss, group = ss ? ex.map((x, i) => i).filter(i => ex[i].ss === ss) : [];
+  const order = [...(group.length > 1 ? group : []), ...ex.map((x, i) => i).filter(i => i >= ei)];
+  for (const i of order) {
+    const e = ex[i], j = e.sets.findIndex((s, k) => !s.done && (i !== ei || k > si));
+    if (j < 0) continue;
+    const s = e.sets[j], reps = num(s.reps) || e.target.reps;
+    const load = e.kind === 'weight' && num(s.kg) != null ? `${fmt(num(s.kg), 1)} kg × ${reps}` : `${reps} ${repUnit(e)}`;
+    return `Επόμενο: ${e.name} · σετ ${j + 1}/${e.sets.length} · ${load}`;
+  }
+  return 'Τελείωσαν όλα τα σετ. Πάτα «Τέλος» για να αποθηκευτεί η προπόνηση.';
+}
+function startRest(sec, body) { restTotal = sec; restEnd = Date.now() + sec * 1000; restNotify(restEnd, body); tick(); }
+function stopRest() { restEnd = null; restNotifyCancel(); }
 function tick() {
   const el = $('#elapsed'); if (el && DB.active) el.textContent = mmss((Date.now() - DB.active.start) / 1000);
   const r = $('#rest');
@@ -533,7 +548,7 @@ function beep() {
 function finishWorkout() {
   const a = DB.active;
   const any = a.ex.some(e => doneSets(e).length);
-  if (!any) { confirmBox('Κανένα σετ', 'Δεν έχεις σημειώσει κανένα σετ ως «έγινε». Να κλείσει η προπόνηση χωρίς να αποθηκευτεί;', 'Κλείσιμο χωρίς αποθήκευση', () => { DB.active = null; restEnd = null; save(); render(); }); return; }
+  if (!any) { confirmBox('Κανένα σετ', 'Δεν έχεις σημειώσει κανένα σετ ως «έγινε». Να κλείσει η προπόνηση χωρίς να αποθηκευτεί;', 'Κλείσιμο χωρίς αποθήκευση', () => { DB.active = null; stopRest(); save(); render(); }); return; }
   // ρεκόρ: σύγκριση με όλες τις προηγούμενες
   const prs = [];
   for (const e of a.ex) if (e.kind === 'weight') {
@@ -542,7 +557,7 @@ function finishWorkout() {
   }
   a.end = Date.now();
   a.ex = a.ex.map(e => ({ ...e, sets: e.sets.map(s => ({ kg: num(s.kg), reps: num(s.reps), done: !!s.done })) }));
-  DB.sessions.push(a); DB.active = null; restEnd = null;
+  DB.sessions.push(a); DB.active = null; stopRest();
   save(); render();
   const min = Math.max(1, Math.round((a.end - a.start) / 60000));
   openModal('Η προπόνηση ολοκληρώθηκε', `<div class="finish">

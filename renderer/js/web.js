@@ -5,7 +5,10 @@
 
 const WEB_VERSION = '__VERSION__'; // το βάζει το GitHub κατά τη δημοσίευση
 const isWeb = () => !isApp() && /^https?:$/.test(location.protocol);
-const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+// εφαρμογή Android/iOS (Capacitor): η ίδια σελίδα μέσα σε κανονική εφαρμογή
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const nativePlugin = name => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name]) || null;
+const isStandalone = () => isNative() || window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const webVersion = () => WEB_VERSION.startsWith('__') ? 'δοκιμαστική' : WEB_VERSION;
 
 // ---------- χωρίς internet + νέες εκδόσεις ----------
@@ -14,6 +17,7 @@ function setupWeb() {
   if (!isWeb()) return;
   // ζητάμε από τον browser να μη σβήνει τα δεδομένα όταν γεμίσει ο χώρος
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch { /* τίποτα */ }
+  if (isNative()) { setupNative(); return; } // η εφαρμογή έχει ήδη τα αρχεία της, δεν θέλει service worker
   checkMoved();
   if (!('serviceWorker' in navigator)) return;
   const hadController = !!navigator.serviceWorker.controller;
@@ -40,13 +44,58 @@ function checkMoved() {
   }).catch(() => {});
 }
 
+// ---------- εφαρμογή Android: κουμπί «πίσω» ----------
+// κλείνει πρώτα ένα ανοιχτό παράθυρο, μετά γυρίζει στο «Σήμερα», μετά βγαίνει
+function setupNative() {
+  const app = nativePlugin('App'); if (!app) return;
+  app.addListener('backButton', () => {
+    const m = $('#modal');
+    if (m && m.classList.contains('open')) { closeModal(); return; }
+    if (route !== 'today') { go('today'); return; }
+    app.exitApp();
+  });
+}
+
+// ---------- εφαρμογή Android: ειδοποίηση στο τέλος της ξεκούρασης ----------
+// έρχεται και με κλειδωμένο κινητό ή με άλλη εφαρμογή ανοιχτή
+const REST_ID = 1;
+let restChannelReady = false, restBody = '';
+async function restNotify(endMs, body) {
+  if (body) restBody = body; // το «+15″» ξαναστέλνει την ίδια ειδοποίηση πιο αργά
+  const ln = isNative() && nativePlugin('LocalNotifications'); if (!ln) return;
+  try {
+    let p = await ln.checkPermissions();
+    if (p.display !== 'granted') p = await ln.requestPermissions();
+    if (p.display !== 'granted') return;
+    if (!restChannelReady) { await ln.createChannel({ id: 'rest', name: 'Τέλος ξεκούρασης', importance: 5, vibration: true, visibility: 1 }); restChannelReady = true; }
+    await ln.cancel({ notifications: [{ id: REST_ID }] });
+    await ln.schedule({ notifications: [{ id: REST_ID, channelId: 'rest', title: 'Τέλος ξεκούρασης · πάμε!', body: restBody || 'Πάμε για το επόμενο σετ!', largeBody: restBody || undefined, largeIcon: 'ic_notify_large', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+  } catch { /* χωρίς ειδοποίηση */ }
+}
+async function restNotifyCancel() {
+  const ln = isNative() && nativePlugin('LocalNotifications'); if (!ln) return;
+  try { await ln.cancel({ notifications: [{ id: REST_ID }] }); } catch { /* τίποτα */ }
+}
+
 // ---------- αντίγραφο ασφαλείας σε αρχείο ----------
+// εφαρμογή Android/iOS: το αρχείο γράφεται προσωρινά και ανοίγει η «Κοινοποίηση» του κινητού
+const canShareNative = () => !!(isNative() && nativePlugin('Filesystem') && nativePlugin('Share'));
+async function shareNative(name, text, title) {
+  const w = await nativePlugin('Filesystem').writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+  await nativePlugin('Share').share({ title, files: [w.uri] });
+}
 async function webExport() {
   await persist();
   const name = `ENYO-${today()}.json`;
   const text = JSON.stringify(DB, null, 1);
   const file = new File([text], name, { type: 'application/json' });
   const done = () => { DB.settings.lastBackup = today(); save(); render(); };
+  // εφαρμογή Android/iOS: γράφουμε το αρχείο και ανοίγει η «Κοινοποίηση» (Drive, Αρχεία, email…)
+  if (canShareNative()) {
+    try { await shareNative(name, text, 'Αντίγραφο ENYO'); done(); toast(`${icon('check')} Το αντίγραφο έγινε`); }
+    catch (e) { if (!/cancel/i.test(String(e && e.message))) toast('Δεν έγινε το αντίγραφο.', 'bad'); }
+    return;
+  }
   // στο iPhone ανοίγει το «Κοινοποίηση»: «Αποθήκευση στα Αρχεία» ή αποστολή στον εαυτό σου
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Αντίγραφο ENYO' }); done(); toast(`${icon('check')} Το αντίγραφο έγινε`); }
@@ -84,6 +133,8 @@ function backupDue() {
 let wakeLock = null;
 async function keepAwake() {
   const want = !!(DB && DB.active) && document.visibilityState === 'visible';
+  const ka = isNative() && nativePlugin('KeepAwake');
+  if (ka) { try { await (want ? ka.keepAwake() : ka.allowSleep()); } catch { /* τίποτα */ } return; }
   try {
     if (want && !wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     else if (!want && wakeLock) { await wakeLock.release(); wakeLock = null; }

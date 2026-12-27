@@ -1,7 +1,7 @@
 {
   "name": "gymtrack",
   "productName": "GymTrack",
-  "version": "0.1.0",
+  "version": "0.1.26",
   "description": "ENYO – προπόνηση και διατροφή",
   "main": "main.js",
   "author": "demelistasos",
@@ -9,10 +9,23 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --publish never",
+    "android": "cap sync android && android\\gradlew.bat -p android assembleDebug && node scripts/to-releases.js android",
+    "ios": "node scripts/ios-version.js && cap sync ios && cap open ios",
+    "windows":"electron-builder --publish never && node scripts/to-releases.js windows",
     "test": "node tests/unit.test.js && node tests/ui.test.js"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@capacitor-community/keep-awake": "^8.0.1",
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8"
   },
@@ -31,13 +44,32 @@
       "output": "dist"
     },
     "win": {
-      "target": [{ "target": "zip", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "icon": "build/icon.png",
       "artifactName": "GymTrack-Windows-${version}.${ext}",
-      "extraFiles": [{ "from": "build/ΔΙΑΒΑΣΕ ΜΕ.txt", "to": "ΔΙΑΒΑΣΕ ΜΕ.txt" }]
+      "extraFiles": [
+        {
+          "from": "build/ΔΙΑΒΑΣΕ ΜΕ.txt",
+          "to": "ΔΙΑΒΑΣΕ ΜΕ.txt"
+        }
+      ]
     },
     "mac": {
-      "target": [{ "target": "zip", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "icon": "build/icon.png",
       "category": "public.app-category.healthcare-fitness",
       "identity": "-",

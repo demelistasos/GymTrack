@@ -1,0 +1,9 @@
+{
+  "appId": "gr.demelistasos.gymtrack",
+  "appName": "ENYO",
+  "webDir": "renderer",
+  "android": { "backgroundColor": "#0C0E11" },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_gymtrack", "iconColor": "#C4F24A" }
+  }
+}
